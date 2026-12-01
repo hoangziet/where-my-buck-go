@@ -10,7 +10,15 @@ from sqlalchemy import func, insert, select, update
 from sqlalchemy.engine import Connection, Engine
 from sqlalchemy.engine.row import RowMapping
 
-from where_my_buck_go.adapters.db import evidence, idempotency, proposals, transaction_revisions, transactions, users
+from where_my_buck_go.adapters.db import (
+    evidence,
+    idempotency,
+    owner_connection,
+    proposals,
+    transaction_revisions,
+    transactions,
+    users,
+)
 from where_my_buck_go.domain.ledger import LedgerFields, ProposalRecord, TransactionRecord, VersionConflict
 from where_my_buck_go.domain.money import Money
 from where_my_buck_go.domain.transaction_time import TransactionTime
@@ -138,7 +146,7 @@ class PostgresLedgerStore(LedgerStore):
 
     def execute(self, owner: str, key: str, fingerprint: bytes,
                 operation: Callable[[LedgerSession], LedgerResult]) -> LedgerResult:
-        with self.engine.begin() as conn:
+        with owner_connection(self.engine, owner, write=True) as conn:
             lock = int.from_bytes(hashlib.sha256((owner + key).encode()).digest()[:8], "big", signed=True)
             conn.exec_driver_sql("SELECT pg_advisory_xact_lock(%s)", (lock,))
             row = conn.execute(select(idempotency).where(
@@ -157,7 +165,7 @@ class PostgresLedgerStore(LedgerStore):
             return result
 
     def read_proposal(self, owner: str, identifier: str) -> ProposalRecord | None:
-        with self.engine.connect() as conn:
+        with owner_connection(self.engine, owner) as conn:
             proposal = PostgresLedgerSession(conn).proposal(owner, identifier)
         if proposal is not None and proposal.fields.category == "salary" and not self._salary_visible(owner):
             return None
@@ -165,7 +173,7 @@ class PostgresLedgerStore(LedgerStore):
 
     def list_proposals(self, owner: str) -> list[ProposalRecord]:
         salary_visible = self._salary_visible(owner)
-        with self.engine.connect() as conn:
+        with owner_connection(self.engine, owner) as conn:
             statement = select(proposals).where(
                 proposals.c.owner_id == owner, proposals.c.state == "draft",
             )
@@ -177,7 +185,7 @@ class PostgresLedgerStore(LedgerStore):
         return [_proposal(row) for row in rows]
 
     def read_transaction(self, owner: str, identifier: str) -> TransactionRecord | None:
-        with self.engine.connect() as conn:
+        with owner_connection(self.engine, owner) as conn:
             transaction = PostgresLedgerSession(conn).transaction(owner, identifier)
         if transaction is not None and transaction.fields.category == "salary" and not self._salary_visible(owner):
             return None
@@ -185,7 +193,7 @@ class PostgresLedgerStore(LedgerStore):
 
     def list_transactions(self, owner: str) -> list[TransactionRecord]:
         salary_visible = self._salary_visible(owner)
-        with self.engine.connect() as conn:
+        with owner_connection(self.engine, owner) as conn:
             statement = select(transactions).where(
                 transactions.c.owner_id == owner, transactions.c.deleted_at.is_(None),
             )
@@ -197,7 +205,7 @@ class PostgresLedgerStore(LedgerStore):
         return [_transaction(row) for row in rows]
 
     def read_evidence(self, owner: str, identifier: str) -> EvidenceRecord | None:
-        with self.engine.connect() as conn:
+        with owner_connection(self.engine, owner) as conn:
             row = conn.execute(select(evidence).where(
                 evidence.c.id == identifier, evidence.c.owner_id == owner,
             )).mappings().first()
@@ -220,7 +228,7 @@ class PostgresLedgerStore(LedgerStore):
             raise ValueError("Supply exactly one evidence parent")
         parent = (evidence.c.proposal_id == proposal_id if proposal_id is not None else
                   evidence.c.transaction_id == transaction_id)
-        with self.engine.connect() as conn:
+        with owner_connection(self.engine, owner) as conn:
             rows: Sequence[str] = conn.execute(select(evidence.c.id).where(
                 evidence.c.owner_id == owner, parent,
             )).scalars().all()
@@ -229,7 +237,7 @@ class PostgresLedgerStore(LedgerStore):
     def list_evidence_batch(self, owner: str, transaction_ids: list[str]) -> dict[str, list[dict[str, str]]]:
         if not transaction_ids:
             return {}
-        with self.engine.connect() as conn:
+        with owner_connection(self.engine, owner) as conn:
             rows = conn.execute(
                 select(evidence.c.transaction_id, evidence.c.id, evidence.c.kind).where(
                     evidence.c.owner_id == owner,
@@ -246,7 +254,7 @@ class PostgresLedgerStore(LedgerStore):
 
     def aggregate(self, owner: str, start: date, end: date) -> dict[str, str]:
         salary_visible = self._salary_visible(owner)
-        with self.engine.connect() as conn:
+        with owner_connection(self.engine, owner) as conn:
             statement = select(transactions.c.direction, func.sum(transactions.c.amount)).where(
                 transactions.c.owner_id == owner, transactions.c.deleted_at.is_(None),
                 transactions.c.occurred_date >= start, transactions.c.occurred_date <= end,
@@ -263,7 +271,7 @@ class PostgresLedgerStore(LedgerStore):
     def monthly_totals(self, owner: str, start: date, end: date) -> list[dict[str, str]]:
         month = func.date_trunc("month", transactions.c.occurred_date)
         salary_visible = self._salary_visible(owner)
-        with self.engine.connect() as conn:
+        with owner_connection(self.engine, owner) as conn:
             statement = select(month, transactions.c.direction, func.sum(transactions.c.amount)).where(
                 transactions.c.owner_id == owner, transactions.c.deleted_at.is_(None),
                 transactions.c.occurred_date >= start, transactions.c.occurred_date <= end,
@@ -287,7 +295,7 @@ class PostgresLedgerStore(LedgerStore):
 
     def daily_totals(self, owner: str, start: date, end: date) -> list[dict[str, str]]:
         salary_visible = self._salary_visible(owner)
-        with self.engine.connect() as conn:
+        with owner_connection(self.engine, owner) as conn:
             statement = select(
                 transactions.c.occurred_date, transactions.c.direction, func.sum(transactions.c.amount),
             ).where(
@@ -308,7 +316,7 @@ class PostgresLedgerStore(LedgerStore):
 
     def category_totals(self, owner: str, start: date, end: date) -> dict[str, str]:
         salary_visible = self._salary_visible(owner)
-        with self.engine.connect() as conn:
+        with owner_connection(self.engine, owner) as conn:
             statement = select(transactions.c.category, func.sum(transactions.c.amount)).where(
                 transactions.c.owner_id == owner, transactions.c.deleted_at.is_(None),
                 transactions.c.direction == "expense",

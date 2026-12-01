@@ -14,7 +14,7 @@ from flask.testing import FlaskClient
 from sqlalchemy import create_engine, insert, text
 
 from where_my_buck_go.adapters.auth_repo import PostgresAuthStore
-from where_my_buck_go.adapters.db import engine_for, metadata, users
+from where_my_buck_go.adapters.db import engine_for, install_row_level_security, metadata, owner_connection, users
 from where_my_buck_go.adapters.gemini import GeminiError
 from where_my_buck_go.adapters.history_repo import PostgresHistoryStore
 from where_my_buck_go.adapters.ledger_repo import PostgresLedgerStore
@@ -52,6 +52,8 @@ def ledger_client(tmp_path: Path) -> Iterator[tuple[FlaskClient, str, FlaskClien
     engine = engine_for(url, connect_args={"options": f"-csearch_path={schema}"})
     try:
         metadata.create_all(engine)
+        with engine.begin() as conn:
+            install_row_level_security(conn)
         auth = AuthService(PostgresAuthStore(engine), b"integration-key-at-least-32-bytes-long")
         assert auth.bootstrap("owner", "long-owner-password-123")
         with engine.begin() as conn:
@@ -63,6 +65,7 @@ def ledger_client(tmp_path: Path) -> Iterator[tuple[FlaskClient, str, FlaskClien
         model = FakeChatModel()
         app = create_app(auth, ledger=ledger, chat=ChatService(model, ledger, history), history=history, engine=engine)
         app.extensions["test_chat_model"] = model
+        app.extensions["test_engine"] = engine
         client = app.test_client()
         response = client.post("/api/auth/login", json={"username": "owner", "password": "long-owner-password-123"})
         assert response.status_code == 200
@@ -1108,3 +1111,29 @@ def test_telegram_semantic_vietnamese_deletion_of_english_transaction(
     tx_status = client.get(f"/api/transactions/{target_tx_id}")
     assert tx_status.status_code == 200
     assert tx_status.json["deleted"] is True
+
+
+def test_row_level_security_hides_other_owner_rows_without_where_clause(
+    ledger_client: tuple[FlaskClient, str, FlaskClient, str],
+) -> None:
+    client, csrf, _, _ = ledger_client
+    _, transaction_id = create_and_confirm(client, csrf)
+    engine = client.application.extensions["test_engine"]
+    with engine.connect() as conn:
+        owner_id = conn.execute(text("SELECT owner_id FROM transactions")).scalar_one()
+        other_id = conn.execute(text("SELECT id FROM users WHERE username = 'other'")).scalar_one()
+
+    with owner_connection(engine, owner_id) as conn:
+        assert conn.execute(text("SELECT count(*) FROM transactions")).scalar_one() == 1
+        assert conn.execute(text("SELECT count(*) FROM proposals")).scalar_one() >= 1
+    with owner_connection(engine, other_id) as conn:
+        for table in ("transactions", "transaction_revisions", "proposals", "evidence", "idempotency"):
+            assert conn.execute(text(f"SELECT count(*) FROM {table}")).scalar_one() == 0
+        updated = conn.execute(text("UPDATE transactions SET description = 'stolen' WHERE id = :id"),
+                               {"id": transaction_id})
+        assert updated.rowcount == 0
+    with pytest.raises(Exception, match="row-level security"):
+        with owner_connection(engine, other_id, write=True) as conn:
+            conn.execute(text(
+                "INSERT INTO chats (id, owner_id, title, created_at) VALUES ('x', :owner, 't', now())"
+            ), {"owner": owner_id})
