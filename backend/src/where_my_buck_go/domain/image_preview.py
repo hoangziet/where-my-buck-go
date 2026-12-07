@@ -1,58 +1,139 @@
-"""Validate untrusted image extraction before displaying a read-only proposal."""
+"""Validate untrusted photo and receipt extraction before creating a draft."""
 
 import re
 from dataclasses import dataclass
-from datetime import date, time
-from decimal import Decimal
+from datetime import datetime
+from typing import Literal
+from zoneinfo import ZoneInfo
 
-from where_my_buck_go.domain.ledger import CATEGORIES, Category
+from where_my_buck_go.domain.ledger import CATEGORIES, Category, Direction
 from where_my_buck_go.domain.money import InvalidMoney, Money
-from where_my_buck_go.domain.transaction_time import Period, parse_clock, period_for
+from where_my_buck_go.domain.transaction_time import (
+    LOCAL_ZONE,
+    InvalidTransactionTime,
+    TimeSource,
+    TransactionTime,
+    resolve_transaction_time,
+)
+
+ImageKind = Literal["receipt", "moment"]
 
 
 class InvalidImagePreview(ValueError):
-    """The model did not provide a complete and consistent receipt preview."""
+    """The model did not provide a valid receipt or moment preview."""
 
 
 @dataclass(frozen=True)
 class ImagePreview:
-    amount: Decimal
-    occurred_date: date
-    occurred_time: time
+    image_kind: ImageKind
+    money: Money | None
+    direction: Direction
+    occurred: TransactionTime
     description: str
     category: Category
-
-    @property
-    def period(self) -> Period:
-        return period_for(self.occurred_time)
+    reply_message: str
 
 
-def validate_image_preview(args: dict[str, object]) -> ImagePreview:
-    """Accept only successful VND expenses with an explicit date and payment time."""
-    expected = {"amount", "currency", "occurred_date", "occurred_time", "description", "status", "direction",
-                "category"}
-    if set(args) != expected or args["currency"] != "VND" or args["status"] != "success":
-        raise InvalidImagePreview("Image must contain one successful VND payment")
-    if args["direction"] != "expense":
-        raise InvalidImagePreview("Payment direction is not an expense")
-    if args["category"] not in CATEGORIES:
+def validate_image_preview(
+    args: dict[str, object],
+    *,
+    received_at: datetime,
+    zone: ZoneInfo = LOCAL_ZONE,
+) -> ImagePreview:
+    """Validate structured receipt or moment photo extraction with message-timestamp fallbacks."""
+    required_keys = {
+        "amount", "currency", "occurred_date", "occurred_time",
+        "description", "status", "direction", "category",
+    }
+    optional_keys = {"image_kind", "time_source", "reply_message"}
+    if not set(args) >= required_keys or not set(args) <= (required_keys | optional_keys):
+        raise InvalidImagePreview("Photo extraction returned unexpected fields")
+
+    raw_kind = args.get("image_kind", "receipt")
+    if raw_kind not in ("receipt", "moment"):
+        raise InvalidImagePreview("Photo must be classified as receipt or moment")
+    image_kind: ImageKind = "receipt" if raw_kind == "receipt" else "moment"
+
+    status = args.get("status")
+    if status == "failed":
+        raise InvalidImagePreview("This payment receipt indicates a failed transaction")
+    if status not in ("success", "not_applicable", "unknown"):
+        raise InvalidImagePreview("Invalid payment status")
+
+    currency = args.get("currency")
+    if not isinstance(currency, str) or currency not in ("VND", ""):
+        raise InvalidImagePreview("Only VND entries are supported")
+
+    raw_direction = args.get("direction")
+    if raw_direction not in ("expense", "income"):
+        raise InvalidImagePreview("Direction must be expense or income")
+    direction: Direction = "income" if raw_direction == "income" else "expense"
+
+    raw_category = args.get("category")
+    if raw_category not in CATEGORIES:
         raise InvalidImagePreview("Category must be one of " + ", ".join(CATEGORIES))
-    category: Category = args["category"]
-    amount, day, clock, description = (args[key] for key in
-                                       ("amount", "occurred_date", "occurred_time", "description"))
+    category: Category = raw_category
+    if category == "salary" and direction != "income":
+        direction = "income"
+
+    raw_amount = args.get("amount")
+    money: Money | None = None
+    if raw_amount is not None and raw_amount != "":
+        try:
+            money = Money.parse(raw_amount, "VND")
+        except InvalidMoney:
+            raise InvalidImagePreview("Amount must be a positive integer VND value") from None
+    elif image_kind == "receipt":
+        raise InvalidImagePreview("Could not read a valid VND total from this receipt")
+
+    description = args.get("description")
+    if (
+        not isinstance(description, str)
+        or not description.strip()
+        or len(description.strip()) > 160
+        or (image_kind == "receipt" and re.search(r"\d{8,}", description))
+    ):
+        raise InvalidImagePreview("Description is missing or includes private identifiers")
+
+    raw_date = args.get("occurred_date")
+    raw_time = args.get("occurred_time")
+    raw_source = args.get("time_source")
+    if (raw_date is not None and not isinstance(raw_date, str)) or (
+        raw_time is not None and not isinstance(raw_time, str)
+    ):
+        raise InvalidImagePreview("Date and time must be strings")
+
+    time_source: TimeSource | None = None
+    if raw_source in ("explicit", "default", "message"):
+        time_source = raw_source
+
     try:
-        money = Money.parse(amount, "VND")
-    except InvalidMoney:
-        raise InvalidImagePreview("Amount must be an explicit positive integer VND amount") from None
-    if not isinstance(day, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", day):
-        raise InvalidImagePreview("Payment date is missing or invalid")
-    if not isinstance(clock, str) or not re.fullmatch(r"\d{2}:\d{2}", clock):
-        raise InvalidImagePreview("Payment time is missing or invalid")
-    if (not isinstance(description, str) or not description.strip() or len(description) > 120 or
-            re.search(r"\d{8,}", description)):
-        raise InvalidImagePreview("Description is invalid or includes private identifiers")
-    try:
-        return ImagePreview(money.amount, date.fromisoformat(day), parse_clock(clock), description.strip(),
-                            category)
-    except ValueError:
-        raise InvalidImagePreview("Payment date or time is invalid") from None
+        occurred = resolve_transaction_time(
+            raw_date,
+            None,
+            raw_time,
+            received_at,
+            zone=zone,
+            time_source=time_source,
+            default_missing_date=True,
+        )
+    except InvalidTransactionTime as error:
+        raise InvalidImagePreview(str(error)) from None
+
+    reply_raw = args.get("reply_message")
+    reply_message = (
+        reply_raw.strip()
+        if isinstance(reply_raw, str) and 1 <= len(reply_raw.strip()) <= 400
+        else ("Draft ready from your photo — confirm when ready." if image_kind == "moment"
+              else "Receipt draft ready — review and confirm.")
+    )
+
+    return ImagePreview(
+        image_kind=image_kind,
+        money=money,
+        direction=direction,
+        occurred=occurred,
+        description=description.strip(),
+        category=category,
+        reply_message=reply_message,
+    )

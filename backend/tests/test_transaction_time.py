@@ -1,4 +1,4 @@
-"""Captured ingress time anchors relative dates but never fills missing dates."""
+"""Deterministic ISO date/clock validation and message-timestamp fallbacks."""
 
 from datetime import date, datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo
@@ -9,10 +9,12 @@ from where_my_buck_go.domain.transaction_time import (
     InvalidTransactionTime,
     TransactionTime,
     period_for,
+    resolve_client_zone,
     resolve_transaction_time,
 )
 
-ANCHOR = datetime(2026, 11, 8, 18, 45, tzinfo=timezone.utc)  # 09 Nov, 01:45 in Ho Chi Minh City.
+# 2026-11-08 18:45 UTC == 2026-11-09 01:45 in Asia/Ho_Chi_Minh (+07:00).
+ANCHOR = datetime(2026, 11, 8, 18, 45, tzinfo=timezone.utc)
 
 
 @pytest.mark.parametrize("clock,expected", [
@@ -24,83 +26,66 @@ def test_period_boundaries(clock: str, expected: str) -> None:
     assert period_for(time.fromisoformat(clock)) == expected
 
 
-@pytest.mark.parametrize("period,expected_clock", [
-    (None, "07:00"), ("sáng", "07:00"), ("trưa", "11:00"),
-    ("chiều", "15:00"), ("tối", "20:00"),
-])
-def test_defaults_are_marked_in_preview(period: str | None, expected_clock: str) -> None:
-    result = resolve_transaction_time("09/11/2026", period, None, ANCHOR)
-    assert result.occurred_time.strftime("%H:%M") == expected_clock
-    assert result.source == "default"
+def test_missing_clock_defaults_to_message_send_time_in_client_zone() -> None:
+    result = resolve_transaction_time("09/11/2026", None, None, ANCHOR)
+    assert result.occurred_date == date(2026, 11, 9)
+    assert result.occurred_time == time(1, 45)
+    assert result.source == "message"
     assert result.can_confirm
     assert result.require_local_datetime().tzinfo == ZoneInfo("Asia/Ho_Chi_Minh")
 
+    ny_zone = resolve_client_zone("America/New_York")  # 2026-11-08 13:45 EST (-05:00)
+    ny_result = resolve_transaction_time(None, None, None, ANCHOR, zone=ny_zone, default_missing_date=True)
+    assert ny_result.occurred_date == date(2026, 11, 8)
+    assert ny_result.occurred_time == time(13, 45)
+    assert ny_result.source == "message"
 
-def test_explicit_clock_preserved_and_period_inferred() -> None:
-    result = resolve_transaction_time("2026-11-09", None, "18:36", ANCHOR)
-    assert result.source == "explicit"
-    assert result.period == "tối"
-    assert result.require_local_datetime().isoformat() == "2026-11-09T18:36:00+07:00"
+
+def test_explicit_and_ai_inferred_default_clocks_are_preserved() -> None:
+    explicit = resolve_transaction_time("2026-11-09", None, "18:36", ANCHOR, time_source="explicit")
+    assert explicit.source == "explicit"
+    assert explicit.period == "tối"
+    assert explicit.require_local_datetime().isoformat() == "2026-11-09T18:36:00+07:00"
+
+    inferred = resolve_transaction_time("2026-11-09", None, "12:00", ANCHOR, time_source="default")
+    assert inferred.source == "default"
+    assert inferred.occurred_time == time(12, 0)
+    assert inferred.period == "trưa"
 
 
-def test_missing_date_stays_draft_even_with_default_clock() -> None:
-    result = resolve_transaction_time(None, "sáng", None, ANCHOR)
+def test_missing_date_stays_unconfirmable_when_default_missing_date_is_false() -> None:
+    result = resolve_transaction_time(None, None, None, ANCHOR, default_missing_date=False)
     assert result.occurred_date is None
-    assert result.occurred_time == time(7, 0)
+    assert result.occurred_time == time(1, 45)
+    assert result.source == "message"
     assert not result.can_confirm
     with pytest.raises(InvalidTransactionTime, match="date is required"):
         result.require_local_datetime()
 
 
-def test_relative_dates_use_original_anchor_not_worker_time() -> None:
-    assert resolve_transaction_time("hôm nay", None, None, ANCHOR).occurred_date == date(2026, 11, 9)
-    assert resolve_transaction_time("hom nay", None, None, ANCHOR).occurred_date == date(2026, 11, 9)
-    assert resolve_transaction_time("nay", None, None, ANCHOR).occurred_date == date(2026, 11, 9)
-    assert resolve_transaction_time("hôm qua", None, None, ANCHOR).occurred_date == date(2026, 11, 8)
-    assert resolve_transaction_time("hom qua", None, None, ANCHOR).occurred_date == date(2026, 11, 8)
-    assert resolve_transaction_time("hqua", None, None, ANCHOR).occurred_date == date(2026, 11, 8)
-    assert resolve_transaction_time("yesterday", None, None, ANCHOR).occurred_date == date(2026, 11, 8)
-    assert resolve_transaction_time("hôm kia", None, None, ANCHOR).occurred_date == date(2026, 11, 7)
-    assert resolve_transaction_time("the day before yesterday", None, None, ANCHOR).occurred_date == date(2026, 11, 7)
-    year_boundary = datetime(2026, 12, 31, 18, 0, tzinfo=timezone.utc)
-    assert resolve_transaction_time("hôm nay", None, None, year_boundary).occurred_date == date(2027, 1, 1)
-    assert resolve_transaction_time("hom nay", "sang", None, ANCHOR).period == "sáng"
-    assert resolve_transaction_time("today", "morning", None, ANCHOR).period == "sáng"
-    assert resolve_transaction_time("yesterday", "afternoon", "15:00", ANCHOR).period == "chiều"
-
-
-@pytest.mark.parametrize("period,clock,expected", [
-    ("tối", "07:00", "19:00"), ("chiều", "03:30", "15:30"), ("trưa", "01:00", "13:00"),
-    ("tối", "19:00", "19:00"), ("sáng", "07:00", "07:00"), ("tối", "01:00", "01:00"),
+@pytest.mark.parametrize("date_text,clock", [
+    ("2026-02-30", None),
+    ("09/13/2026", None),
+    ("not-a-date", None),
+    ("2026-11-09", "24:00"),
+    ("2026-11-09", "18:30:00"),
+    ("2026-11-10", None),
+    ("10/11/2026", None),
 ])
-def test_twelve_hour_clock_is_read_with_its_period(period: str, clock: str, expected: str) -> None:
-    result = resolve_transaction_time("2026-11-08", period, clock, ANCHOR)
-    assert result.occurred_time.strftime("%H:%M") == expected
-    assert result.source == "explicit"
-
-
-@pytest.mark.parametrize("date_text,period,clock", [
-    ("2026-02-30", None, None), ("09/13/2026", None, None), ("tối qua", None, None),
-    ("2026-11-09", "sáng", "20:00"), ("2026-11-09", "đêm", None),
-    ("2026-11-09", None, "24:00"), ("2026-11-09", None, "18:30:00"),
-    ("2026-11-10", None, None), ("10/11/2026", None, None),
-])
-def test_invalid_or_conflicting_time_asks_for_correction(
-    date_text: str, period: str | None, clock: str | None,
-) -> None:
+def test_invalid_or_future_timestamps_are_rejected(date_text: str, clock: str | None) -> None:
     with pytest.raises(InvalidTransactionTime):
-        resolve_transaction_time(date_text, period, clock, ANCHOR)
+        resolve_transaction_time(date_text, None, clock, ANCHOR)
 
 
 def test_naive_anchor_and_timezone_clock_are_rejected() -> None:
     with pytest.raises(InvalidTransactionTime):
-        resolve_transaction_time("hôm nay", None, None, datetime(2026, 11, 9))
+        resolve_transaction_time("2026-11-09", None, None, datetime(2026, 11, 9))
     with pytest.raises(InvalidTransactionTime):
         period_for(time(18, tzinfo=timezone(timedelta(hours=7))))
 
 
-def test_constructor_cannot_bypass_invariants() -> None:
+def test_constructor_validates_invariants() -> None:
     with pytest.raises(InvalidTransactionTime):
-        TransactionTime(date(2026, 11, 9), time(20), "sáng", "explicit")
+        TransactionTime(date(2026, 11, 9), time(20, tzinfo=timezone.utc), "tối", "explicit")
     with pytest.raises(InvalidTransactionTime):
-        TransactionTime(date(2026, 11, 9), time(8), "sáng", "default")
+        TransactionTime(date(2026, 11, 9), time(8), "sáng", "unknown")  # type: ignore[arg-type]

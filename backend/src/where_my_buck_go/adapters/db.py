@@ -125,6 +125,7 @@ evidence = Table(
     Column("storage_key", String(36), nullable=False, unique=True),
     Column("sha256_digest", LargeBinary(32), nullable=False),
     Column("kind", String(10), nullable=False),
+    Column("image_kind", String(16)),
 )
 Index("ix_evidence_owner_transaction", evidence.c.owner_id, evidence.c.transaction_id)
 
@@ -168,6 +169,7 @@ chat_messages = Table(
     Column("role", String(10), nullable=False),
     Column("text", String(2000), nullable=False),
     Column("evidence_id", String(36), ForeignKey("evidence.id")),
+    Column("referenced_transaction_ids", JSON),
     Column("debug_trace", JSON),
     Column("created_at", DateTime(timezone=True), nullable=False),
 )

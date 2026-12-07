@@ -125,6 +125,7 @@ class PostgresLedgerSession(LedgerSession):
         self.conn.execute(insert(evidence).values(
             id=reference.id, owner_id=owner, proposal_id=proposal_id, transaction_id=None,
             storage_key=reference.storage_key, sha256_digest=reference.digest, kind=reference.kind,
+            image_kind=reference.image_kind,
         ))
 
     def attach_evidence(self, owner: str, proposal_id: str, transaction_id: str) -> None:
@@ -220,7 +221,10 @@ class PostgresLedgerStore(LedgerStore):
                 )).first() is not None
                 if salary_proposal or salary_transaction:
                     return None
-        return EvidenceRecord(row["id"], row["storage_key"], row["sha256_digest"], row["kind"]) if row else None
+        return (
+            EvidenceRecord(row["id"], row["storage_key"], row["sha256_digest"], row["kind"], row["image_kind"])
+            if row else None
+        )
 
     def list_evidence(self, owner: str, *, proposal_id: str | None = None,
                       transaction_id: str | None = None) -> list[str]:
@@ -239,17 +243,20 @@ class PostgresLedgerStore(LedgerStore):
             return {}
         with owner_connection(self.engine, owner) as conn:
             rows = conn.execute(
-                select(evidence.c.transaction_id, evidence.c.id, evidence.c.kind).where(
+                select(evidence.c.transaction_id, evidence.c.id, evidence.c.kind, evidence.c.image_kind).where(
                     evidence.c.owner_id == owner,
                     evidence.c.transaction_id.in_(transaction_ids),
                 ).order_by(evidence.c.id)
             ).all()
         result: dict[str, list[dict[str, str]]] = {tx_id: [] for tx_id in transaction_ids}
-        for tx_id, ev_id, kind in rows:
+        for tx_id, ev_id, kind, image_kind in rows:
             if tx_id in result:
                 kind_str = str(kind) if kind is not None else ""
                 simplified_kind = "image" if kind_str.startswith("image/") else "text"
-                result[tx_id].append({"id": str(ev_id), "kind": simplified_kind})
+                item: dict[str, str] = {"id": str(ev_id), "kind": simplified_kind}
+                if simplified_kind == "image":
+                    item["imageKind"] = str(image_kind) if image_kind in ("moment", "receipt") else "receipt"
+                result[tx_id].append(item)
         return result
 
     def aggregate(self, owner: str, start: date, end: date) -> dict[str, str]:

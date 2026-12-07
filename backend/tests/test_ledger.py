@@ -161,7 +161,8 @@ def test_missing_date_amend_before_confirm(ledger_client: tuple[FlaskClient, str
     proposed = client.post("/api/proposals", json={**new_expense(date=None), "occurredTime": None},
                            headers=headers(csrf))
     assert proposed.status_code == 201 and proposed.json["canConfirm"] is False
-    assert proposed.json["timeSource"] == "default" and proposed.json["occurredTime"] == "07:00"
+    assert proposed.json["timeSource"] == "message"
+    assert len(proposed.json["occurredTime"]) == 5 and proposed.json["occurredTime"][2] == ":"
     identifier = proposed.json["id"]
     assert client.post(f"/api/proposals/{identifier}/confirm", json={"expectedVersion": 1},
                        headers=headers(csrf)).status_code == 400
@@ -266,14 +267,18 @@ def test_reports_summary_aggregates_owner_scoped_months(
     ledger_client: tuple[FlaskClient, str, FlaskClient, str],
 ) -> None:
     client, csrf, other, _ = ledger_client
-    create_and_confirm(client, csrf)
-    income_body = {**new_expense(), "direction": "income", "amount": "5000000"}
+    today = datetime.now(timezone.utc).astimezone(ZoneInfo("Asia/Ho_Chi_Minh")).date()
+    current_month = today.strftime("%Y-%m")
+    today_str = today.isoformat()
+    exp = client.post("/api/proposals", json=new_expense(date=today_str), headers=headers(csrf))
+    client.post(f'/api/proposals/{exp.json["id"]}/confirm', json={"expectedVersion": 1}, headers=headers(csrf))
+    income_body = {**new_expense(date=today_str), "direction": "income", "amount": "5000000"}
     proposed = client.post("/api/proposals", json=income_body, headers=headers(csrf))
     client.post(f'/api/proposals/{proposed.json["id"]}/confirm', json={"expectedVersion": 1}, headers=headers(csrf))
 
     summary = client.get("/api/reports/summary?months=1").json
     assert summary["totals"] == {"income": "5000000", "expense": "17500"}
-    assert summary["months"] == [{"month": "2026-11", "income": "5000000", "expense": "17500"}]
+    assert summary["months"] == [{"month": current_month, "income": "5000000", "expense": "17500"}]
     assert other.get("/api/reports/summary?months=1").json["totals"] == {"income": "0", "expense": "0"}
     assert client.get("/api/reports/summary?months=0").status_code == 400
 
@@ -550,8 +555,13 @@ def test_chat_follow_up_revises_pending_draft(ledger_client: tuple[FlaskClient, 
 
     model.responses = {
         "route_message": {"specialist": "revise", "date": ""},
-        "revise_draft": {**chat_item("42000", "ăn hủ tiếu", day="2026-11-08"), "proposalId": draft["id"],
-                         "period": "tối", "occurredTime": "07:00"},
+        "revise_draft": {
+            **chat_item("42000", "ăn hủ tiếu", day="2026-11-08"),
+            "proposalId": draft["id"],
+            "occurredTime": "19:00",
+            "timeSource": "explicit",
+            "replyMessage": "Đã cập nhật thời gian bản nháp.",
+        },
     }
     history = [{"role": "user", "text": "ăn hủ tiếu 42k"}, {"role": "assistant", "text": "Đã tạo bản nháp"}]
     body = {"text": "tối qua 7h", "expectedVersion": 0, "history": history, "pendingProposalIds": [draft["id"]]}
@@ -667,14 +677,14 @@ def test_image_intake_creates_draft_with_image_evidence(
     assert upload(image, None).status_code == 403
     response = upload(image)
     assert response.status_code == 201
-    assert any(step["title"] == "Read receipt image" for step in response.json["debugTrace"])
+    assert any(step["title"] == "Inspect photo" for step in response.json["debugTrace"])
     assert any(step["kind"] == "sql" for step in response.json["debugTrace"])
     image_chat_id = response.json.get("chatId")
     assert image_chat_id is not None
     chat_items = client.get(f"/api/chats/{image_chat_id}/messages").json["items"]
     assert len(chat_items) == 2
-    assert chat_items[0]["text"] == "[Hóa đơn: Nap data]"
-    assert chat_items[1]["text"] == "Đã tạo bản nháp từ ảnh; cần xác nhận riêng."
+    assert chat_items[0]["text"] == "[Receipt: Nap data]"
+    assert chat_items[1]["text"] == "Receipt draft ready — review and confirm."
     proposal = response.json["proposal"]
     assert proposal["amount"] == "17500" and proposal["category"] == "bills" and proposal["canConfirm"] is True
     assert client.get("/api/transactions").json == {"items": []}
@@ -829,7 +839,9 @@ def test_chat_message_with_client_timezone_and_debug_trace_data(
     ledger_client: tuple[FlaskClient, str, FlaskClient, str],
 ) -> None:
     client, csrf, other, other_csrf = ledger_client
-    create_and_confirm(client, csrf)
+    today_str = datetime.now(timezone.utc).astimezone(ZoneInfo("Asia/Ho_Chi_Minh")).date().isoformat()
+    prop = client.post("/api/proposals", json=new_expense(date=today_str), headers=headers(csrf))
+    client.post(f'/api/proposals/{prop.json["id"]}/confirm', json={"expectedVersion": 1}, headers=headers(csrf))
     model = chat_model(client)
     model.responses["route_message"] = {
         "specialist": "qa", "date": "", "range": "this_month", "start": "", "end": "",
@@ -870,12 +882,15 @@ def test_salary_mode_toggle_and_privacy_filtering(
     assert me_resp.status_code == 200
     assert me_resp.json["salaryModeEnabled"] is False
 
+    today = datetime.now(timezone.utc).astimezone(ZoneInfo("Asia/Ho_Chi_Minh")).date()
+    salary_date = today.replace(day=1).isoformat()
+
     # Creating a salary proposal while disabled must fail
     fail_prop = client.post(
         "/api/proposals",
         json={
             "expectedVersion": 0, "amount": "50000000", "currency": "VND", "direction": "income",
-            "category": "salary", "description": "Lương tháng 11", "occurredDate": "2026-11-05",
+            "category": "salary", "description": "Lương tháng này", "occurredDate": salary_date,
             "occurredTime": "09:00", "evidenceText": "Payroll",
         },
         headers=headers(csrf),
@@ -892,7 +907,7 @@ def test_salary_mode_toggle_and_privacy_filtering(
         "/api/proposals",
         json={
             "expectedVersion": 0, "amount": "50000000", "currency": "VND", "direction": "income",
-            "category": "salary", "description": "Lương tháng 11", "occurredDate": "2026-11-05",
+            "category": "salary", "description": "Lương tháng này", "occurredDate": salary_date,
             "occurredTime": "09:00", "evidenceText": "Payroll",
         },
         headers=headers(csrf),
@@ -910,7 +925,7 @@ def test_salary_mode_toggle_and_privacy_filtering(
         "/api/proposals",
         json={
             "expectedVersion": 0, "amount": "10000000", "currency": "VND", "direction": "income",
-            "category": "salary", "description": "Thưởng tết", "occurredDate": "2026-11-06",
+            "category": "salary", "description": "Thưởng tết", "occurredDate": salary_date,
             "occurredTime": "10:00", "evidenceText": "Bonus",
         },
         headers=headers(csrf),
@@ -1137,3 +1152,201 @@ def test_row_level_security_hides_other_owner_rows_without_where_clause(
             conn.execute(text(
                 "INSERT INTO chats (id, owner_id, title, created_at) VALUES ('x', :owner, 't', now())"
             ), {"owner": owner_id})
+
+
+def test_moment_photo_intake_and_missing_amount_draft(
+    ledger_client: tuple[FlaskClient, str, FlaskClient, str],
+) -> None:
+    client, csrf, _, _ = ledger_client
+    model = chat_model(client)
+    image = b"\x89PNG\r\n\x1a\n" + b"cinema-friends-photo"
+
+    model.responses = {
+        "preview_payment_image": {
+            "image_kind": "moment",
+            "amount": "200000",
+            "currency": "VND",
+            "occurred_date": "",
+            "occurred_time": "",
+            "time_source": "message",
+            "description": "Đi xem phim cùng hội bạn",
+            "status": "not_applicable",
+            "direction": "expense",
+            "category": "entertainment",
+            "reply_message": "Đã tạo bản nháp kỷ niệm đi xem phim — xác nhận để lưu nhé.",
+        }
+    }
+    res = client.post(
+        "/api/chat/image-intake",
+        data={"image": (BytesIO(image), "cinema.png"), "caption": "Nay đi xem phim 200k"},
+        headers=headers(csrf),
+    )
+    assert res.status_code == 201
+    assert res.json["imageKind"] == "moment"
+    assert res.json["message"] == "Đã tạo bản nháp kỷ niệm đi xem phim — xác nhận để lưu nhé."
+    proposal = res.json["proposal"]
+    assert proposal["amount"] == "200000"
+    assert proposal["timeSource"] == "message"
+    assert proposal["canConfirm"] is True
+    assert proposal["evidence"][0]["imageKind"] == "moment"
+
+    confirmed = client.post(
+        f'/api/proposals/{proposal["id"]}/confirm',
+        json={"expectedVersion": 1},
+        headers=headers(csrf),
+    )
+    assert confirmed.status_code == 200
+    tx_id = confirmed.json["transaction"]["id"]
+    tx_detail = client.get(f"/api/transactions/{tx_id}").json
+    assert tx_detail["evidence"][0]["imageKind"] == "moment"
+
+    dash = client.get("/api/reports/dashboard?period=month").json
+    assert any(item["id"] == tx_id for item in dash["recentMoments"])
+
+    # Moment photo without an amount in caption creates an unconfirmed draft instead of HTTP 400
+    model.responses = {
+        "preview_payment_image": {
+            "image_kind": "moment",
+            "amount": "",
+            "currency": "VND",
+            "occurred_date": "",
+            "occurred_time": "",
+            "time_source": "message",
+            "description": "Weekend coffee",
+            "status": "not_applicable",
+            "direction": "expense",
+            "category": "food_drink",
+            "reply_message": "Saved your coffee photo as a draft — enter an amount to confirm.",
+        }
+    }
+    no_amount_res = client.post(
+        "/api/chat/image-intake",
+        data={"image": (BytesIO(image + b"-2"), "coffee.png")},
+        headers=headers(csrf),
+    )
+    assert no_amount_res.status_code == 201
+    draft_no_amt = no_amount_res.json["proposal"]
+    assert draft_no_amt["amount"] is None and draft_no_amt["canConfirm"] is False
+    amended = client.patch(
+        f'/api/proposals/{draft_no_amt["id"]}',
+        json={
+            "expectedVersion": 1,
+            "amount": "45000",
+            "currency": "VND",
+            "direction": "expense",
+            "description": "Weekend coffee",
+            "category": "food_drink",
+            "occurredDate": draft_no_amt["occurredDate"],
+            "occurredTime": draft_no_amt["occurredTime"],
+            "evidenceText": "Entered amount on draft card",
+        },
+        headers=headers(csrf),
+    )
+    assert amended.status_code == 200 and amended.json["canConfirm"] is True
+
+
+def test_telegram_photo_caption_creates_moment_draft_and_confirms(
+    ledger_client: tuple[FlaskClient, str, FlaskClient, str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    import re
+    from unittest.mock import MagicMock
+
+    import httpx
+
+    client, csrf, _, _ = ledger_client
+    photo_bytes = b"\x89PNG\r\n\x1a\n" + b"telegram-moment-photo"
+    sent_messages: list[dict[str, object]] = []
+    registered_webhook_secret = {"value": ""}
+
+    def fake_httpx_post(url: str, json: dict[str, object] | None = None, **kwargs: object) -> object:
+        resp = MagicMock()
+        resp.raise_for_status.return_value = None
+        if url.endswith("/getMe"):
+            resp.json.return_value = {"ok": True, "result": {"id": 999, "username": "moment_bot"}}
+        elif url.endswith("/setWebhook"):
+            registered_webhook_secret["value"] = str((json or {}).get("secret_token", ""))
+            resp.json.return_value = {"ok": True, "result": True}
+        elif url.endswith("/getFile"):
+            resp.json.return_value = {"ok": True, "result": {"file_path": "photos/cinema.png"}}
+        elif url.endswith("/sendMessage"):
+            sent_messages.append(json or {})
+            resp.json.return_value = {"ok": True, "result": {"message_id": len(sent_messages)}}
+        else:
+            resp.json.return_value = {"ok": True, "result": {}}
+        return resp
+
+    def fake_httpx_get(url: str, **kwargs: object) -> object:
+        resp = MagicMock()
+        resp.raise_for_status.return_value = None
+        resp.content = photo_bytes
+        return resp
+
+    monkeypatch.setattr(httpx, "post", fake_httpx_post)
+    monkeypatch.setattr(httpx, "get", fake_httpx_get)
+
+    conn_res = client.post(
+        "/api/settings/telegram",
+        json={"botToken": "1234567890:ABCdefGHIjklMNOpqrsTUVwxyz12345678"},
+        headers=headers(csrf),
+    )
+    assert conn_res.status_code == 201
+    pairing_code = conn_res.json["pairingCode"]
+    webhook_secret = registered_webhook_secret["value"]
+
+    client.post(
+        "/api/integrations/telegram/webhook",
+        headers={"X-Telegram-Bot-Api-Secret-Token": webhook_secret},
+        json={
+            "update_id": 200,
+            "message": {"message_id": 1, "chat": {"id": 777111, "type": "private"}, "text": f"/connect {pairing_code}"},
+        },
+    )
+
+    model = chat_model(client)
+    model.responses = {
+        "preview_payment_image": {
+            "image_kind": "moment",
+            "amount": "200000",
+            "currency": "VND",
+            "occurred_date": "",
+            "occurred_time": "",
+            "time_source": "message",
+            "description": "Cinema night",
+            "status": "not_applicable",
+            "direction": "expense",
+            "category": "entertainment",
+            "reply_message": "Moment draft ready — confirm below.",
+        }
+    }
+
+    photo_res = client.post(
+        "/api/integrations/telegram/webhook",
+        headers={"X-Telegram-Bot-Api-Secret-Token": webhook_secret},
+        json={
+            "update_id": 201,
+            "message": {
+                "message_id": 2,
+                "chat": {"id": 777111, "type": "private"},
+                "photo": [{"file_id": "small_1", "file_size": 100}, {"file_id": "big_2", "file_size": 1200}],
+                "caption": "Cinema night 200k",
+            },
+        },
+    )
+    assert photo_res.status_code == 200
+    previews = [str(m.get("text", "")) for m in sent_messages if "Confirm: /c_" in str(m.get("text", ""))]
+    assert len(previews) == 1 and "Cinema night" in previews[0]
+
+    cmd_match = re.search(r"(/c_[a-z0-9A-Z]+)", previews[0])
+    assert cmd_match is not None
+    confirm_res = client.post(
+        "/api/integrations/telegram/webhook",
+        headers={"X-Telegram-Bot-Api-Secret-Token": webhook_secret},
+        json={
+            "update_id": 202,
+            "message": {"message_id": 3, "chat": {"id": 777111, "type": "private"}, "text": cmd_match.group(1)},
+        },
+    )
+    assert confirm_res.status_code == 200
+    txs = client.get("/api/transactions").json["items"]
+    assert len(txs) == 1 and txs[0]["evidence"][0]["imageKind"] == "moment"

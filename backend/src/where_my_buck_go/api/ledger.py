@@ -12,8 +12,12 @@ from werkzeug.exceptions import RequestEntityTooLarge
 from where_my_buck_go.adapters.gemini import GeminiError
 from where_my_buck_go.domain.image_preview import InvalidImagePreview
 from where_my_buck_go.domain.ledger import InvalidProposal, LedgerFields, VersionConflict
-from where_my_buck_go.domain.money import InvalidMoney, Money
-from where_my_buck_go.domain.transaction_time import LOCAL_ZONE, InvalidTransactionTime, TransactionTime
+from where_my_buck_go.domain.money import InvalidMoney
+from where_my_buck_go.domain.transaction_time import (
+    LOCAL_ZONE,
+    InvalidTransactionTime,
+    resolve_client_zone,
+)
 from where_my_buck_go.services.chat import ChatService
 from where_my_buck_go.services.debug_trace import capture_debug_trace, record_step
 from where_my_buck_go.services.history import HistoryService
@@ -301,51 +305,80 @@ def ledger_blueprint(
             raise InvalidProposal("clientTimezone must be at most 100 characters")
         idempotency_key = key()
         raw = request.files["image"].read(4_000_001)
+        now = datetime.now(timezone.utc)
+        client_zone = resolve_client_zone(client_timezone)
         with capture_debug_trace() as trace:
             try:
                 mime = detect_mime(raw)
-                preview = inspect_image(chat.model, raw, caption or None)
+                preview = inspect_image(
+                    chat.model, raw, caption or None, received_at=now, zone=client_zone,
+                )
             except GeminiError as error:
                 status = 429 if "HTTP 429" in str(error) else 503
                 return jsonify(error=str(error), debugTrace=trace.snapshot()), status
             except ValueError as error:
                 return jsonify(error=str(error), debugTrace=trace.snapshot()), 400
             record_step(
-                "Read receipt image",
-                "Extracted amount, date, time, and category for review.",
-                data={"amount": str(preview.amount), "category": preview.category, "description": preview.description},
+                "Inspect photo",
+                f"Classified photo as {preview.image_kind} and extracted draft details.",
+                data={
+                    "imageKind": preview.image_kind,
+                    "amount": str(preview.money.amount) if preview.money else None,
+                    "direction": preview.direction,
+                    "category": preview.category,
+                    "description": preview.description,
+                },
             )
             fields = LedgerFields(
-                Money(preview.amount, "VND"), "expense", preview.description,
-                TransactionTime(preview.occurred_date, preview.occurred_time, preview.period, "explicit"),
+                preview.money,
+                preview.direction,
+                preview.description,
+                preview.occurred,
                 preview.category,
             )
-            draft = service.create_from_image(owner(), idempotency_key, fields, raw, mime, datetime.now(timezone.utc))
+            draft = service.create_from_image(
+                owner(), idempotency_key, fields, raw, mime, now, image_kind=preview.image_kind,
+            )
             record_step(
                 "Prepare draft",
-                "Created a review card; no transaction is confirmed.",
-                data={"draftId": draft.body.get("id"), "amount": str(preview.amount)},
+                "Created a review card; nothing is confirmed yet.",
+                data={
+                    "draftId": draft.body.get("id"),
+                    "amount": str(preview.money.amount) if preview.money else None,
+                    "imageKind": preview.image_kind,
+                },
             )
 
         actual_chat_id: str | None = None
         if history is not None:
-            now = datetime.now(timezone.utc)
-            title_hint = caption or (preview.description if hasattr(preview, "description") else "") or "Hóa đơn"
+            title_hint = caption or preview.description or ("Moment" if preview.image_kind == "moment" else "Receipt")
             actual_chat_id = history.start_or_continue(owner(), chat_id, title_hint, now)
-            user_msg = caption if caption else f"[Hóa đơn: {preview.description}]"
-            assistant_msg = "Đã tạo bản nháp từ ảnh; cần xác nhận riêng."
+            label = "Moment" if preview.image_kind == "moment" else "Receipt"
+            user_msg = caption if caption else f"[{label}: {preview.description}]"
+            assistant_msg = preview.reply_message
             evidence_ids = draft.body.get("evidenceIds")
-            user_evidence_id = (evidence_ids[0] if isinstance(evidence_ids, list) and evidence_ids
-                                and isinstance(evidence_ids[0], str) else None)
+            user_evidence_id = (
+                evidence_ids[0]
+                if isinstance(evidence_ids, list) and evidence_ids and isinstance(evidence_ids[0], str)
+                else None
+            )
             history.record_exchange(
-                owner(), actual_chat_id, user_msg, assistant_msg, now,
+                owner(),
+                actual_chat_id,
+                user_msg,
+                assistant_msg,
+                now,
                 debug_trace=trace.snapshot(),
                 user_evidence_id=user_evidence_id,
             )
 
-        return jsonify(kind="image_intake", proposal=draft.body,
-                       chatId=actual_chat_id,
-                       message="Đã tạo bản nháp từ ảnh; cần xác nhận riêng.",
-                       debugTrace=trace.snapshot()), draft.status
+        return jsonify(
+            kind="image_intake",
+            imageKind=preview.image_kind,
+            proposal=draft.body,
+            chatId=actual_chat_id,
+            message=preview.reply_message,
+            debugTrace=trace.snapshot(),
+        ), draft.status
 
     return api
