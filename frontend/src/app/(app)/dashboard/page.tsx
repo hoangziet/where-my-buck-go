@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Bookmark, X } from "lucide-react";
+import { AppIcon } from "@/components/AppIcon";
 import { formatVND, formatNumber } from "@/lib/format";
 import * as api from "@/lib/api";
 import type { Category, DashboardSummary, PinDto, TransactionDto } from "@/lib/api";
@@ -395,16 +395,16 @@ function PinCard({ pin, onUnpin }: { pin: PinDto; onUnpin: () => void }) {
     <div className="bg-surface border border-border rounded-2xl p-5 flex flex-col gap-2.5">
       <div className="flex justify-between items-start gap-2">
         <span className="text-[13px] text-muted flex items-center gap-1.5 truncate">
-          <Bookmark size={12} className="shrink-0" />
+          <AppIcon name="bookmark-simple" size={13} className="shrink-0" />
           {pin.title}
         </span>
         <button
           type="button"
           aria-label="Unpin"
           onClick={onUnpin}
-          className="w-7 h-7 shrink-0 rounded-lg text-ink-3 border-0 bg-transparent cursor-pointer transition-colors duration-150 hover:bg-[#F4F2EC] hover:text-ink"
+          className="w-7 h-7 shrink-0 rounded-[6px] text-muted border-0 bg-transparent cursor-pointer flex items-center justify-center transition-colors duration-150 hover:bg-bg hover:text-ink"
         >
-          <X size={14} className="mx-auto" />
+          <AppIcon name="x" size={14} />
         </button>
       </div>
       <div className="flex gap-4">

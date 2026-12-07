@@ -2,7 +2,7 @@
 
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Plus, Paperclip, Camera, ArrowUp, Receipt, Bookmark, PanelLeft, RefreshCw } from "lucide-react";
+import { AppIcon } from "@/components/AppIcon";
 import { ChatSidebar } from "@/components/ChatSidebar";
 import * as api from "@/lib/api";
 import type { ChatHistoryItem, ProposalDto, TraceEntry, TransactionDto } from "@/lib/api";
@@ -417,18 +417,18 @@ function ChatPageInner({ urlChatId }: { urlChatId?: string }) {
             type="button"
             aria-label={sidebarOpen ? "Collapse sidebar" : "Open sidebar"}
             onClick={() => setSidebarOpen((prev) => !prev)}
-            className="w-10 h-10 flex items-center justify-center text-ink-3 hover:text-ink rounded-lg transition-colors duration-150 hover:bg-[#F4F2EC] border-0 bg-transparent cursor-pointer"
+            className="w-9 h-9 flex items-center justify-center text-muted hover:text-ink rounded-[6px] transition-colors duration-150 hover:bg-bg border-0 bg-transparent cursor-pointer"
           >
-            <PanelLeft size={19} />
+            <AppIcon name="sidebar-simple" size={19} />
           </button>
           <span className="flex-1" />
           <button
             type="button"
             aria-label="New chat"
             onClick={startNewChat}
-            className="w-10 h-10 border-0 bg-transparent text-ink-3 hover:text-ink rounded-lg cursor-pointer transition-colors duration-150 hover:bg-[#F4F2EC] flex items-center justify-center"
+            className="w-9 h-9 border-0 bg-transparent text-muted hover:text-ink rounded-[6px] cursor-pointer transition-colors duration-150 hover:bg-bg flex items-center justify-center"
           >
-            <Plus size={19} />
+            <AppIcon name="plus" size={19} />
           </button>
         </header>
 
@@ -444,8 +444,8 @@ function ChatPageInner({ urlChatId }: { urlChatId?: string }) {
                 </div>
                 <button type="button" onClick={() => void refreshPendingDrafts()}
                   aria-label="Refresh pending drafts"
-                  className="w-10 h-10 shrink-0 border-0 bg-transparent text-ink-3 hover:text-ink rounded-lg cursor-pointer flex items-center justify-center">
-                  <RefreshCw size={17} />
+                  className="w-9 h-9 shrink-0 border-0 bg-transparent text-muted hover:text-ink rounded-[6px] cursor-pointer flex items-center justify-center">
+                  <AppIcon name="arrows-clockwise" size={17} />
                 </button>
               </div>
               {draftLoadError && <p role="alert" className="m-0 text-sm text-danger">Could not load pending drafts. Refresh to try again.</p>}
@@ -489,8 +489,8 @@ function ChatPageInner({ urlChatId }: { urlChatId?: string }) {
                                 : "bg-surface text-ink border-border-input hover:bg-[#F4F2EC]"
                             }`}
                           >
-                            <Bookmark size={14} />
-                            {pinnedIds.has(i) ? "Pinned to Dashboard" : "Pin to Dashboard"}
+                            <AppIcon name={pinnedIds.has(i) ? "bookmark-simple-fill" : "bookmark-simple"} size={14} />
+                            {pinnedIds.has(i) ? "Pinned to Overview" : "Pin to Overview"}
                           </button>
                           <RefreshRangeDataButton start={m.start} end={m.end} />
                         </div>
@@ -547,9 +547,9 @@ function ChatPageInner({ urlChatId }: { urlChatId?: string }) {
                 {m.kind === "image_intake" && (
                   <>
                     <p className="m-0">{m.text}</p>
-                    <div className="flex items-center gap-2 text-[13px] text-ink-3">
-                      <Receipt size={15} className="text-accent" />
-                      <span>Read from image</span>
+                    <div className="flex items-center gap-2 text-[13px] text-muted">
+                      <AppIcon name="receipt" size={15} />
+                      <span>Extracted from photo</span>
                     </div>
                     <ProposalCard
                       key={`${m.proposal.id}:${m.proposal.version}`}
@@ -587,7 +587,7 @@ function ChatPageInner({ urlChatId }: { urlChatId?: string }) {
                   onClick={removePendingImage}
                   className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-ink text-white border-0 flex items-center justify-center cursor-pointer text-xs leading-none"
                 >
-                  ✕
+                  <AppIcon name="x" size={12} />
                 </button>
               </div>
             )}
@@ -638,26 +638,26 @@ function ChatPageInner({ urlChatId }: { urlChatId?: string }) {
                   type="button"
                   aria-label="Attach image"
                   onClick={() => fileInput.current?.click()}
-                  className="w-10 h-10 rounded-[10px] border-0 bg-transparent text-ink-3 flex items-center justify-center cursor-pointer transition-colors duration-150 hover:bg-[#F4F2EC] hover:text-ink"
+                  className="w-10 h-10 rounded-[6px] border-0 bg-transparent text-muted flex items-center justify-center cursor-pointer transition-colors duration-150 hover:bg-bg hover:text-ink"
                 >
-                  <Paperclip size={20} strokeWidth={1.9} />
+                  <AppIcon name="paperclip" size={20} />
                 </button>
                 <button
                   type="button"
                   aria-label="Take a photo"
                   onClick={() => cameraInput.current?.click()}
-                  className="w-10 h-10 rounded-[10px] border-0 bg-transparent text-ink-3 flex items-center justify-center cursor-pointer transition-colors duration-150 hover:bg-[#F4F2EC] hover:text-ink"
+                  className="w-10 h-10 rounded-[6px] border-0 bg-transparent text-muted flex items-center justify-center cursor-pointer transition-colors duration-150 hover:bg-bg hover:text-ink"
                 >
-                  <Camera size={20} strokeWidth={1.9} />
+                  <AppIcon name="camera" size={20} />
                 </button>
               </div>
               <button
                 type="submit"
                 aria-label="Send"
                 disabled={sending || (!input.trim() && !pendingImage)}
-                className="w-11 h-11 rounded-full border-0 bg-accent text-white flex items-center justify-center cursor-pointer transition-colors duration-150 hover:bg-accent-strong disabled:opacity-50"
+                className="w-10 h-10 rounded-[6px] border-0 bg-signal text-ink flex items-center justify-center cursor-pointer transition-colors duration-150 hover:bg-signal-hover disabled:opacity-40"
               >
-                <ArrowUp size={20} strokeWidth={2.2} />
+                <AppIcon name="arrow-up" size={19} />
               </button>
             </div>
           </form>

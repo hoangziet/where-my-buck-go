@@ -1,44 +1,60 @@
 @import "tailwindcss";
 
 :root {
-  --color-bg: #FBFAF6;
+  --color-bg: #F4F2F0;
   --color-surface: #FFFFFF;
-  --color-ink: #16201A;
-  --color-ink-2: #33403A;
-  --color-ink-3: #4A554D;
-  --color-muted: #5B665E;
-  --color-border: #E8E6DE;
-  --color-border-input: #E3E1D8;
-  --color-border-row: #F1EFE9;
-  --color-border-nav: #ECEAE2;
-  --color-accent: #1F6B44;
-  --color-accent-strong: #14502F;
-  --color-accent-soft-bg: #EEF5F0;
-  --color-accent-soft-border: #BFDCC9;
-  --color-chart-light: #A9D3B8;
+  --color-surface-wash: #EBE9E5;
+  --color-obsidian: #1A1919;
+  --color-ink: #0C0A08;
+  --color-ink-2: #242220;
+  --color-ink-3: #4E4C4A;
+  --color-muted: #6D6C6B;
+  --color-smoke: #D3D3D3;
+  --color-border: #E5E7EB;
+  --color-border-input: #D6D5D1;
+  --color-border-row: #ECEBE8;
+  --color-border-nav: #E5E7EB;
+  --color-signal: #E4F222;
+  --color-signal-hover: #D5E314;
+  --color-inflow: #15803D;
+  --color-inflow-bg: #ECFDF3;
+  --color-accent: #0C0A08;
+  --color-accent-strong: #1A1919;
+  --color-accent-soft-bg: #EFECE8;
+  --color-accent-soft-border: #D3D3D3;
+  --color-chart-light: #D3D3D3;
   --color-danger: #B42318;
+  --color-danger-bg: #FEF3F2;
 }
 
 @theme inline {
   --color-bg: var(--color-bg);
   --color-surface: var(--color-surface);
+  --color-surface-wash: var(--color-surface-wash);
+  --color-obsidian: var(--color-obsidian);
   --color-ink: var(--color-ink);
   --color-ink-2: var(--color-ink-2);
   --color-ink-3: var(--color-ink-3);
   --color-muted: var(--color-muted);
+  --color-smoke: var(--color-smoke);
   --color-border: var(--color-border);
   --color-border-input: var(--color-border-input);
   --color-border-row: var(--color-border-row);
   --color-border-nav: var(--color-border-nav);
+  --color-signal: var(--color-signal);
+  --color-signal-hover: var(--color-signal-hover);
+  --color-inflow: var(--color-inflow);
+  --color-inflow-bg: var(--color-inflow-bg);
   --color-accent: var(--color-accent);
   --color-accent-strong: var(--color-accent-strong);
   --color-accent-soft-bg: var(--color-accent-soft-bg);
   --color-accent-soft-border: var(--color-accent-soft-border);
   --color-chart-light: var(--color-chart-light);
   --color-danger: var(--color-danger);
+  --color-danger-bg: var(--color-danger-bg);
 
-  --font-sans: var(--font-inter), system-ui, sans-serif;
-  --font-display: var(--font-space-grotesk), system-ui, sans-serif;
+  --font-sans: var(--font-inter), -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-display: var(--font-inter), -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   --font-mono: var(--font-plex-mono), ui-monospace, monospace;
 }
 
@@ -56,6 +72,10 @@
 
 @utility pt-safe {
   padding-top: max(0.5rem, env(safe-area-inset-top));
+}
+
+@utility tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
 html {
@@ -77,6 +97,10 @@ body {
   min-height: 100dvh;
 }
 
+.font-mono {
+  font-variant-numeric: tabular-nums;
+}
+
 .report-query-dialog {
   position: fixed;
   inset: 0;
@@ -90,7 +114,7 @@ html:has(.report-query-dialog[open]) {
 }
 
 .report-query-dialog::backdrop {
-  background: rgb(22 32 26 / 62%);
+  background: rgb(12 10 8 / 62%);
   backdrop-filter: blur(4px);
 }
 

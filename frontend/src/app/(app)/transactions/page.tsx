@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Download, Plus, Trash2, Pencil, Eye, ChevronDown, SlidersHorizontal, CalendarDays, List } from "lucide-react";
+import { AppIcon } from "@/components/AppIcon";
 import { appLocalISODate, appLocalTime, formatVND } from "@/lib/format";
 import * as api from "@/lib/api";
 import type { TransactionDto } from "@/lib/api";
@@ -260,16 +260,16 @@ export default function TransactionsPage() {
             disabled={visible.length === 0}
             className="flex items-center gap-2 bg-surface border border-border-input rounded-[10px] px-3.5 min-h-11 text-sm font-medium cursor-pointer transition-colors duration-150 hover:bg-[#F4F2EC] disabled:opacity-50"
           >
-            <Download size={16} />
+            <AppIcon name="download-simple" size={16} />
             Export CSV
           </button>
           <button
             type="button"
             onClick={() => setAdding(true)}
-            className="flex items-center gap-2 bg-accent text-white border-0 rounded-[10px] px-4 min-h-11 text-sm font-semibold cursor-pointer transition-colors duration-150 hover:bg-accent-strong"
+            className="flex items-center gap-2 bg-signal text-ink border-0 rounded-[6px] px-4 min-h-11 text-sm font-medium cursor-pointer transition-colors duration-150 hover:bg-signal-hover"
           >
-            <Plus size={16} strokeWidth={2.2} />
-            Add transaction
+            <AppIcon name="plus" size={16} />
+            Add entry
           </button>
         </div>
       </div>
@@ -284,7 +284,7 @@ export default function TransactionsPage() {
             onClick={() => setAdding(true)}
             className="w-11 h-11 rounded-xl border border-border-input bg-surface flex items-center justify-center text-ink cursor-pointer transition-colors duration-150 active:bg-[#F4F2EC]"
           >
-            <Plus size={18} strokeWidth={2.2} />
+            <AppIcon name="plus" size={18} />
           </button>
         </div>
         <SearchInput id="m-tx-search" query={query} onChange={setQuery} placeholder="Search" />
@@ -321,7 +321,7 @@ export default function TransactionsPage() {
             onClick={() => setMobileFiltersOpen((open) => !open)}
             className="shrink-0 flex items-center gap-1.5 text-[13px] bg-surface border border-border-input rounded-full px-3.5 min-h-9 cursor-pointer"
           >
-            <SlidersHorizontal size={14} />
+            <AppIcon name="sliders-horizontal" size={14} />
             Sort &amp; filter
           </button>
         </div>
@@ -389,14 +389,14 @@ export default function TransactionsPage() {
               </option>
             ))}
           </select>
-          <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <AppIcon name="caret-down" size={14} className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
         </div>
       </div>
       <div className="hidden lg:flex flex-wrap gap-2.5 items-end -mt-2">
         <div className="flex items-center gap-2">
           <button type="button" aria-pressed={calendarView} onClick={() => setCalendarView((value) => !value)}
-            className="flex min-h-10 items-center gap-2 rounded-[10px] border border-border-input bg-surface px-3 text-sm font-medium hover:bg-[#F4F2EC]">
-            {calendarView ? <List size={16} /> : <CalendarDays size={16} />}
+            className="flex min-h-10 items-center gap-2 rounded-[6px] border border-border-input bg-surface px-3 text-sm font-medium hover:bg-bg">
+            <AppIcon name={calendarView ? "list-dashes" : "calendar-blank"} size={16} />
             {calendarView ? "List view" : "Calendar view"}
           </button>
         </div>
@@ -406,8 +406,8 @@ export default function TransactionsPage() {
 
       <div className="lg:hidden flex flex-wrap items-center gap-2">
         <button type="button" aria-pressed={calendarView} onClick={() => setCalendarView((value) => !value)}
-          className="flex min-h-9 items-center gap-1.5 rounded-full border border-border-input bg-surface px-3 text-xs font-medium">
-          {calendarView ? <List size={14} /> : <CalendarDays size={14} />}
+          className="flex min-h-9 items-center gap-1.5 rounded-[6px] border border-border-input bg-surface px-3 text-xs font-medium">
+          <AppIcon name={calendarView ? "list-dashes" : "calendar-blank"} size={14} />
           {calendarView ? "List" : "Calendar"}
         </button>
       </div>
@@ -516,29 +516,29 @@ export default function TransactionsPage() {
                 <td className="py-2 pr-5 pl-3 border-b border-border-row whitespace-nowrap text-right">
                   <button
                     type="button"
-                    aria-label="View evidence"
+                    aria-label="View attachment"
                     onClick={() => setViewingEvidenceFor(t)}
-                    className="w-9 h-9 rounded-lg text-ink-3 cursor-pointer transition-colors duration-150 hover:bg-[#F4F2EC] hover:text-ink"
+                    className="w-9 h-9 rounded-[6px] text-muted border-0 bg-transparent cursor-pointer inline-flex items-center justify-center transition-colors duration-150 hover:bg-bg hover:text-ink"
                   >
-                    <Eye size={16} className="mx-auto" />
+                    <AppIcon name="eye" size={16} />
                   </button>
                   <button
                     type="button"
-                    aria-label="Edit transaction"
+                    aria-label="Edit entry"
                     onClick={() => setEditing(t)}
                     disabled={Boolean(pendingChange)}
-                    className="w-9 h-9 rounded-lg text-ink-3 cursor-pointer transition-colors duration-150 hover:bg-[#F4F2EC] hover:text-ink"
+                    className="w-9 h-9 rounded-[6px] text-muted border-0 bg-transparent cursor-pointer inline-flex items-center justify-center transition-colors duration-150 hover:bg-bg hover:text-ink"
                   >
-                    <Pencil size={16} className="mx-auto" />
+                    <AppIcon name="pencil-simple" size={16} />
                   </button>
                   <button
                     type="button"
-                    aria-label="Delete transaction"
+                    aria-label="Delete entry"
                     onClick={() => handleDelete(t)}
                     disabled={deletingIds.has(t.id) || Boolean(pendingChange)}
-                    className="w-9 h-9 rounded-lg text-ink-3 cursor-pointer transition-colors duration-150 hover:bg-[#FBEAE8] hover:text-danger disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="w-9 h-9 rounded-[6px] text-muted border-0 bg-transparent cursor-pointer inline-flex items-center justify-center transition-colors duration-150 hover:bg-danger-bg hover:text-danger disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    <Trash2 size={16} className="mx-auto" />
+                    <AppIcon name="trash" size={16} />
                   </button>
                 </td>
               </tr>
