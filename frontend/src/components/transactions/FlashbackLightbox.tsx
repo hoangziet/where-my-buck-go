@@ -3,7 +3,7 @@
 import { useCallback, useEffect } from "react";
 import { AppIcon } from "@/components/AppIcon";
 import { CATEGORY_LABELS, type ImageKind, type TransactionDto } from "@/lib/api";
-import { formatVND } from "@/lib/format";
+import { formatVNDSigned } from "@/lib/format";
 
 export interface FlashbackItem {
     transaction: TransactionDto;
@@ -54,9 +54,7 @@ export function FlashbackLightbox({
     if (!current) return null;
     const { transaction, evidenceId, imageKind } = current;
     const isIncome = transaction.direction === "income";
-    const formattedAmount = isIncome
-        ? `+${formatVND(Number(transaction.amount))}`
-        : formatVND(-Number(transaction.amount));
+    const formattedAmount = formatVNDSigned(Number(transaction.amount), transaction.direction);
 
     return (
         <div

@@ -13,7 +13,7 @@ import * as api from "@/lib/api";
 import type { Category, DashboardSummary, PinDto, TransactionDto } from "@/lib/api";
 import { CATEGORY_LABELS } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
-import { formatNumber, formatVND } from "@/lib/format";
+import { formatNumber, formatVND, formatVNDSigned, formatVNDUnsigned } from "@/lib/format";
 
 const CATEGORY_SHADES: Record<Category, string> = {
     housing: "#0C0A08",
@@ -183,7 +183,7 @@ export default function DashboardPage() {
                             loading ? "text-white" : netCashflow > 0 ? "text-signal" : netCashflow < 0 ? "text-[#FCA5A5]" : "text-white"
                         }`}
                     >
-                        {loading ? "…" : netCashflow > 0 ? `+${formatVND(netCashflow)}` : formatVND(netCashflow)}
+                        {loading ? "…" : formatVND(netCashflow)}
                     </span>
                     <div className="flex flex-col gap-1.5">
                         <div className="h-1.5 bg-white/12 rounded-full overflow-hidden">
@@ -208,7 +208,7 @@ export default function DashboardPage() {
                         <AppIcon name="trend-up" size={16} className="text-inflow" />
                     </div>
                     <span className="font-mono text-[26px] lg:text-[28px] font-medium tracking-tight text-inflow tabular-nums">
-                        {loading ? "…" : `+${formatVND(income)}`}
+                        {loading ? "…" : formatVNDSigned(income, "income")}
                     </span>
                     <span
                         className={`text-xs tabular-nums ${
@@ -229,7 +229,7 @@ export default function DashboardPage() {
                         <AppIcon name="trend-down" size={16} className="text-ink" />
                     </div>
                     <span className="font-mono text-[26px] lg:text-[28px] font-medium tracking-tight text-ink tabular-nums">
-                        {loading ? "…" : formatVND(-expense)}
+                        {loading ? "…" : formatVNDSigned(expense, "expense")}
                     </span>
                     <span
                         className={`text-xs tabular-nums ${
@@ -250,7 +250,7 @@ export default function DashboardPage() {
                         <AppIcon name="fire" size={16} className="text-muted" />
                     </div>
                     <span className="font-mono text-[26px] lg:text-[28px] font-medium tracking-tight text-ink tabular-nums">
-                        {loading ? "…" : formatVND(dailyBurn)}
+                        {loading ? "…" : formatVNDUnsigned(dailyBurn)}
                     </span>
                     <span className="text-xs text-muted tabular-nums">
                         {loading ? "…" : `Avg/day (${daysElapsed}d) · Balance ${formatVND(balance)}`}
@@ -328,7 +328,7 @@ export default function DashboardPage() {
                         </div>
                         {totalCategorySpend > 0 && (
                             <span className="font-mono text-xs text-muted tabular-nums">
-                                {formatVND(totalCategorySpend)}
+                                {formatVNDUnsigned(totalCategorySpend)}
                             </span>
                         )}
                     </div>
@@ -351,7 +351,7 @@ export default function DashboardPage() {
                                             {CATEGORY_LABELS[c.category]}
                                         </span>
                                         <span className="font-mono text-xs text-ink-2 tabular-nums">
-                                            {formatVND(c.amount)} <span className="text-muted">({share}%)</span>
+                                            {formatVNDUnsigned(c.amount)} <span className="text-muted">({share}%)</span>
                                         </span>
                                     </div>
                                     <div className="h-2 w-full rounded-full bg-bg overflow-hidden">
@@ -484,7 +484,7 @@ export default function DashboardPage() {
                                     t.direction === "income" ? "text-inflow" : "text-ink"
                                 }`}
                             >
-                                {t.direction === "income" ? `+${formatVND(Number(t.amount))}` : formatVND(-Number(t.amount))}
+                                {formatVNDSigned(Number(t.amount), t.direction)}
                             </span>
                         </div>
                     );

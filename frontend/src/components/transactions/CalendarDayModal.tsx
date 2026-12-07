@@ -2,7 +2,7 @@
 
 import { AppIcon } from "@/components/AppIcon";
 import type { TransactionDto } from "@/lib/api";
-import { formatVND } from "@/lib/format";
+import { formatVNDSigned } from "@/lib/format";
 import { useEscapeKey } from "@/lib/use-escape-key";
 
 interface Props {
@@ -44,9 +44,7 @@ export function CalendarDayModal({ date, transactions, onClose, onSelect }: Prop
                         >
                             <span className="min-w-0 truncate text-sm">{transaction.description}</span>
                             <span className={`shrink-0 font-mono text-sm tabular-nums ${transaction.direction === "income" ? "text-inflow" : "text-ink"}`}>
-                                {transaction.direction === "income"
-                                    ? `+${formatVND(Number(transaction.amount))}`
-                                    : formatVND(-Number(transaction.amount))}
+                                {formatVNDSigned(Number(transaction.amount), transaction.direction)}
                             </span>
                         </button>
                     ))}

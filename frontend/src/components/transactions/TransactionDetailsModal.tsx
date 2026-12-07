@@ -3,7 +3,7 @@
 import { AppIcon } from "@/components/AppIcon";
 import type { TransactionDto } from "@/lib/api";
 import { CATEGORY_LABELS } from "@/lib/api";
-import { formatVND } from "@/lib/format";
+import { formatVNDSigned } from "@/lib/format";
 import { useEscapeKey } from "@/lib/use-escape-key";
 
 interface Props {
@@ -15,7 +15,6 @@ interface Props {
 
 export function TransactionDetailsModal({ transaction, onClose, onEdit, onViewEvidence }: Props) {
     useEscapeKey(onClose);
-    const amount = Number(transaction.amount) * (transaction.direction === "income" ? 1 : -1);
     const hasEvidence = Boolean(transaction.evidence?.length || transaction.evidenceIds?.length);
 
     return (
@@ -42,7 +41,7 @@ export function TransactionDetailsModal({ transaction, onClose, onEdit, onViewEv
                     </button>
                 </div>
                 <p className={`my-4 font-mono text-2xl font-medium tabular-nums ${transaction.direction === "income" ? "text-inflow" : "text-ink"}`}>
-                    {transaction.direction === "income" ? `+${formatVND(Number(transaction.amount))}` : formatVND(amount)}
+                    {formatVNDSigned(Number(transaction.amount), transaction.direction)}
                 </p>
                 <dl className="grid grid-cols-2 gap-4 border-y border-border py-4 text-sm">
                     <div>

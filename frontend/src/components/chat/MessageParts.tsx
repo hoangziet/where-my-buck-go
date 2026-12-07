@@ -4,7 +4,7 @@ import { useState } from "react";
 import { AppIcon } from "@/components/AppIcon";
 import { LogoMark } from "@/components/Logo";
 import { extractImageAttachment } from "@/components/transactions/FlashbackLightbox";
-import { formatNumber, formatVND } from "@/lib/format";
+import { formatNumber, formatVNDSigned } from "@/lib/format";
 import * as api from "@/lib/api";
 import type { TransactionDto } from "@/lib/api";
 import { CATEGORY_LABELS } from "@/lib/api";
@@ -91,8 +91,8 @@ export function RefreshRangeDataButton({ start, end }: { start: string; end: str
                         <span>Updated {liveTotals.refreshedAt}</span>
                     </div>
                     <div className="flex flex-wrap items-center gap-4 font-mono text-[13px] tabular-nums">
-                        <span className="text-inflow font-medium">In: +{formatVND(liveTotals.income)}</span>
-                        <span className="text-ink font-medium">Out: −{formatVND(liveTotals.expense)}</span>
+                        <span className="text-inflow font-medium">In: {formatVNDSigned(liveTotals.income, "income")}</span>
+                        <span className="text-ink font-medium">Out: {formatVNDSigned(liveTotals.expense, "expense")}</span>
                         <span className="text-muted text-xs">({liveTotals.count} entries)</span>
                     </div>
                 </div>
@@ -180,7 +180,7 @@ export function ReferencedTransactionsGrid({
                                         </span>
                                     </div>
                                     <span className={`shrink-0 font-mono text-xs font-medium tabular-nums ${isIncome ? "text-inflow" : "text-ink"}`}>
-                                        {isIncome ? `+${formatVND(Number(tx.amount))}` : formatVND(-Number(tx.amount))}
+                                        {formatVNDSigned(Number(tx.amount), tx.direction)}
                                     </span>
                                 </div>
                             </button>

@@ -1,6 +1,6 @@
 "use client";
 
-import { formatVND } from "@/lib/format";
+import { formatVNDSigned } from "@/lib/format";
 import * as api from "@/lib/api";
 import type { TransactionDto } from "@/lib/api";
 import { CATEGORY_LABELS } from "@/lib/api";
@@ -68,9 +68,7 @@ export function TransactionChangePreview({
                         <dt className="text-[11px] uppercase tracking-[0.04em] text-muted">Amount</dt>
                         <dd className="m-0 mt-1 font-mono tabular-nums">
                             {proposal.amount
-                                ? (proposal.direction === "income"
-                                    ? `+${formatVND(Number(proposal.amount))}`
-                                    : formatVND(-Number(proposal.amount)))
+                                ? formatVNDSigned(Number(proposal.amount), proposal.direction)
                                 : "Missing"}
                         </dd>
                     </div>

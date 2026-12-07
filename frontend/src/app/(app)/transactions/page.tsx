@@ -36,7 +36,7 @@ import * as api from "@/lib/api";
 import type { Category, ProposalDto, TransactionDto } from "@/lib/api";
 import { ApiError, CATEGORY_LABELS, TRANSACTIONS_PAGE_LIMIT } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
-import { appLocalISODate, appLocalTime, formatVND } from "@/lib/format";
+import { appLocalISODate, appLocalTime, formatVND, formatVNDSigned } from "@/lib/format";
 
 type ViewMode = "list" | "calendar" | "moments";
 type FlowTab = "all" | "expense" | "income" | "pending";
@@ -478,7 +478,7 @@ function TransactionsPageInner() {
                         Money In
                     </span>
                     <span className="font-mono text-sm sm:text-lg font-medium text-inflow tabular-nums truncate">
-                        {loading ? "…" : `+${formatVND(visibleIncome)}`}
+                        {loading ? "…" : formatVNDSigned(visibleIncome, "income")}
                     </span>
                 </div>
                 <div className="flex flex-col gap-0.5 border-x border-border px-2.5 sm:px-4">
@@ -486,7 +486,7 @@ function TransactionsPageInner() {
                         Money Out
                     </span>
                     <span className="font-mono text-sm sm:text-lg font-medium text-ink tabular-nums truncate">
-                        {loading ? "…" : formatVND(-visibleExpense)}
+                        {loading ? "…" : formatVNDSigned(visibleExpense, "expense")}
                     </span>
                 </div>
                 <div className="flex flex-col gap-0.5 pl-1">
@@ -498,7 +498,7 @@ function TransactionsPageInner() {
                             visibleNet > 0 ? "text-inflow" : visibleNet < 0 ? "text-danger" : "text-ink"
                         }`}
                     >
-                        {loading ? "…" : visibleNet > 0 ? `+${formatVND(visibleNet)}` : formatVND(visibleNet)}
+                        {loading ? "…" : formatVND(visibleNet)}
                     </span>
                 </div>
             </section>
@@ -717,7 +717,7 @@ function TransactionsPageInner() {
                                     <h3 className="m-0 text-base font-medium">{monthHeading(monthKey)}</h3>
                                     <span className="font-mono text-xs text-muted tabular-nums">
                                         {monthItems.length} {monthItems.length === 1 ? "photo" : "photos"} ·{" "}
-                                        {monthNetTotal > 0 ? `+${formatVND(monthNetTotal)}` : formatVND(monthNetTotal)}
+                                        {formatVND(monthNetTotal)}
                                     </span>
                                 </div>
                                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -776,9 +776,7 @@ function TransactionsPageInner() {
                                                             isIncome ? "text-inflow" : "text-ink"
                                                         }`}
                                                     >
-                                                        {isIncome
-                                                            ? `+${formatVND(Number(tx.amount))}`
-                                                            : formatVND(-Number(tx.amount))}
+                                                        {formatVNDSigned(Number(tx.amount), tx.direction)}
                                                     </span>
                                                 </div>
                                             </article>
@@ -843,7 +841,7 @@ function TransactionsPageInner() {
                                                         total > 0 ? "text-inflow" : "text-muted"
                                                     }`}
                                                 >
-                                                    {total > 0 ? `+${formatVND(total)}` : formatVND(total)}
+                                                    {formatVND(total)}
                                                 </span>
                                             )}
                                         </div>
@@ -870,7 +868,7 @@ function TransactionsPageInner() {
                                                 <button
                                                     type="button"
                                                     key={tx.id}
-                                                    title={`${tx.description}: ${formatVND(signedAmount(tx))}`}
+                                                    title={`${tx.description}: ${formatVNDSigned(Number(tx.amount), tx.direction)}`}
                                                     onClick={() => setViewingTransaction(tx)}
                                                     className={`w-full truncate rounded-[4px] border-0 px-1.5 py-0.5 text-left text-[9px] lg:text-[11px] cursor-pointer ${
                                                         tx.direction === "income"
@@ -969,9 +967,7 @@ function TransactionsPageInner() {
                                                             t.direction === "income" ? "text-inflow" : "text-ink"
                                                         }`}
                                                     >
-                                                        {t.direction === "income"
-                                                            ? `+${formatVND(Number(t.amount))}`
-                                                            : formatVND(-Number(t.amount))}
+                                                        {formatVNDSigned(Number(t.amount), t.direction)}
                                                     </td>
                                                     <td className="py-2 pr-5 pl-3 border-b border-border-row whitespace-nowrap text-right">
                                                         <button
@@ -1021,7 +1017,7 @@ function TransactionsPageInner() {
                                             <div className="flex justify-between text-[11px] text-muted px-0.5 pt-2">
                                                 <span className="font-medium uppercase tracking-[0.06em]">{group}</span>
                                                 <span className="font-mono tabular-nums">
-                                                    {total > 0 ? `+${formatVND(total)}` : formatVND(total)}
+                                                    {formatVND(total)}
                                                 </span>
                                             </div>
                                             <div className="bg-surface border border-border rounded-[16px] overflow-hidden">
@@ -1057,9 +1053,7 @@ function TransactionsPageInner() {
                                                                         t.direction === "income" ? "text-inflow" : "text-ink"
                                                                     }`}
                                                                 >
-                                                                    {t.direction === "income"
-                                                                        ? `+${formatVND(Number(t.amount))}`
-                                                                        : formatVND(-Number(t.amount))}
+                                                                    {formatVNDSigned(Number(t.amount), t.direction)}
                                                                 </span>
                                                             </button>
                                                             {revealedId === t.id && (

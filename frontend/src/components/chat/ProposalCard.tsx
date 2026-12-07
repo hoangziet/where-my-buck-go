@@ -127,8 +127,13 @@ export function ProposalCard({
                                 className={DRAFT_INPUT}
                             />
                         </label>
-                        <label className="flex flex-col gap-1 text-[11px] font-medium uppercase tracking-[0.04em] text-muted">
-                            Amount (VND)
+                        <div className="flex flex-col gap-1">
+                            <label
+                                htmlFor={`draft-amount-${proposal.id}`}
+                                className="text-[11px] font-medium uppercase tracking-[0.04em] text-muted"
+                            >
+                                Amount (VND)
+                            </label>
                             <div className="flex gap-1.5">
                                 <select
                                     aria-label="Flow"
@@ -151,7 +156,7 @@ export function ProposalCard({
                                     placeholder="Enter amount"
                                 />
                             </div>
-                        </label>
+                        </div>
                         <label className="flex flex-col gap-1 text-[11px] font-medium uppercase tracking-[0.04em] text-muted">
                             Category
                             <select

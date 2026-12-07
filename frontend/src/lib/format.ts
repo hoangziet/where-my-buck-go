@@ -1,16 +1,23 @@
 export function formatVND(amount: number): string {
-  const sign = amount < 0 ? "−" : "+";
-  const digits = Math.abs(amount)
+  const sign = amount < 0 ? "−" : amount > 0 ? "+" : "";
+  const digits = Math.abs(Math.round(amount))
     .toString()
     .replace(/\B(?=(\d{3})+(?!\d))/g, ".");
   return `${sign}${digits} ₫`;
 }
 
 export function formatVNDSigned(amount: number, type: "income" | "expense"): string {
-  const digits = Math.abs(amount)
+  const digits = Math.abs(Math.round(amount))
     .toString()
     .replace(/\B(?=(\d{3})+(?!\d))/g, ".");
   return type === "income" ? `+${digits} ₫` : `−${digits} ₫`;
+}
+
+export function formatVNDUnsigned(amount: number): string {
+  const digits = Math.abs(Math.round(amount))
+    .toString()
+    .replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+  return `${digits} ₫`;
 }
 
 export function formatNumber(n: number): string {

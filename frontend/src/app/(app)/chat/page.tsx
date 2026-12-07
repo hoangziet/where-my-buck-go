@@ -8,7 +8,7 @@ import { ChatSidebar } from "@/components/ChatSidebar";
 import * as api from "@/lib/api";
 import type { ChatHistoryItem, DashboardSummary, ProposalDto, TraceEntry, TransactionDto } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
-import { formatVND } from "@/lib/format";
+import { formatVND, formatVNDSigned } from "@/lib/format";
 import { FormattedMessage } from "@/components/chat/FormattedMessage";
 import {
     AiMessage,
@@ -535,15 +535,15 @@ function ChatPageInner({ urlChatId }: { urlChatId?: string }) {
                                     This month
                                 </span>
                                 <span className="font-mono text-inflow font-medium tabular-nums shrink-0">
-                                    In +{formatVND(monthIn)}
+                                    In {formatVNDSigned(monthIn, "income")}
                                 </span>
                                 <span className="text-border">|</span>
                                 <span className="font-mono text-ink font-medium tabular-nums shrink-0">
-                                    Out −{formatVND(monthOut)}
+                                    Out {formatVNDSigned(monthOut, "expense")}
                                 </span>
                                 <span className="hidden md:inline text-border">|</span>
                                 <span className={`hidden md:inline font-mono font-medium tabular-nums shrink-0 ${monthNet >= 0 ? "text-inflow" : "text-danger"}`}>
-                                    Net {monthNet >= 0 ? `+${formatVND(monthNet)}` : formatVND(monthNet)}
+                                    Net {formatVND(monthNet)}
                                 </span>
                             </Link>
                         )}

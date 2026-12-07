@@ -1,7 +1,7 @@
 "use client";
 
 import { AppIcon } from "@/components/AppIcon";
-import { formatVND } from "@/lib/format";
+import { formatVNDSigned } from "@/lib/format";
 import type { TraceEntry } from "@/lib/api";
 
 function StepDataPreview({ data }: { data: unknown }) {
@@ -22,12 +22,12 @@ function StepDataPreview({ data }: { data: unknown }) {
                 )}
                 {totals.income !== undefined && (
                     <span className="px-2 py-0.5 rounded-[4px] bg-surface border border-border text-[11px] font-mono font-medium text-inflow">
-                        +{formatVND(Number(totals.income))}
+                        {formatVNDSigned(Number(totals.income), "income")}
                     </span>
                 )}
                 {totals.expense !== undefined && (
                     <span className="px-2 py-0.5 rounded-[4px] bg-surface border border-border text-[11px] font-mono font-medium text-ink">
-                        −{formatVND(Number(totals.expense))}
+                        {formatVNDSigned(Number(totals.expense), "expense")}
                     </span>
                 )}
                 {txCount !== undefined && (
