@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { AppIcon } from "@/components/AppIcon";
 import { LogoMark } from "@/components/Logo";
+import { extractImageAttachment } from "@/components/transactions/FlashbackLightbox";
 import { formatNumber, formatVND } from "@/lib/format";
 import * as api from "@/lib/api";
 import type { TransactionDto } from "@/lib/api";
@@ -128,5 +129,84 @@ export function CandidateCard({
                 {sign}{amount} ₫
             </span>
         </button>
+    );
+}
+
+export function ReferencedTransactionsGrid({
+    transactions,
+    onOpenPhoto,
+    onOpenNote,
+}: {
+    transactions: TransactionDto[];
+    onOpenPhoto: (tx: TransactionDto) => void;
+    onOpenNote: (tx: TransactionDto) => void;
+}) {
+    const withPhotos = transactions.filter((tx) => extractImageAttachment(tx) !== null);
+    const notesOnly = transactions.filter((tx) => extractImageAttachment(tx) === null && (tx.evidence?.length ?? 0) > 0);
+    if (withPhotos.length === 0 && notesOnly.length === 0) return null;
+
+    return (
+        <div className="flex flex-col gap-2.5">
+            {withPhotos.length > 0 && (
+                <div className="grid gap-2.5 sm:grid-cols-2">
+                    {withPhotos.map((tx) => {
+                        const img = extractImageAttachment(tx)!;
+                        const isIncome = tx.direction === "income";
+                        return (
+                            <button
+                                key={tx.id}
+                                type="button"
+                                onClick={() => onOpenPhoto(tx)}
+                                className="group flex flex-col overflow-hidden rounded-[14px] border border-border bg-surface p-0 text-left cursor-pointer transition-colors hover:border-ink"
+                            >
+                                <div className="relative h-36 w-full overflow-hidden bg-bg border-b border-border">
+                                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                                    <img
+                                        src={`/api/evidence/${img.id}`}
+                                        alt={tx.description}
+                                        className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
+                                        loading="lazy"
+                                    />
+                                    <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 rounded-[6px] bg-ink/85 px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.06em] text-signal">
+                                        <AppIcon name={img.imageKind === "moment" ? "images" : "receipt"} size={11} />
+                                        {img.imageKind === "moment" ? "Moment" : "Receipt"}
+                                    </span>
+                                </div>
+                                <div className="p-3 flex items-start justify-between gap-2.5 w-full">
+                                    <div className="min-w-0 flex-1 flex flex-col gap-0.5">
+                                        <span className="text-sm font-medium text-ink truncate">{tx.description}</span>
+                                        <span className="text-[11px] text-muted tabular-nums">
+                                            {CATEGORY_LABELS[tx.category]} · {tx.occurredDate} · {tx.occurredTime}
+                                        </span>
+                                    </div>
+                                    <span className={`shrink-0 font-mono text-xs font-medium tabular-nums ${isIncome ? "text-inflow" : "text-ink"}`}>
+                                        {isIncome ? `+${formatVND(Number(tx.amount))}` : formatVND(-Number(tx.amount))}
+                                    </span>
+                                </div>
+                            </button>
+                        );
+                    })}
+                </div>
+            )}
+
+            {notesOnly.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                    {notesOnly.slice(0, 6).map((tx) => (
+                        <button
+                            key={tx.id}
+                            type="button"
+                            onClick={() => onOpenNote(tx)}
+                            className="inline-flex items-center gap-1.5 rounded-[6px] border border-border-input bg-surface px-2.5 py-1 text-xs text-ink cursor-pointer transition-colors hover:bg-bg"
+                        >
+                            <AppIcon name="eye" size={13} className="text-muted" />
+                            <span className="max-w-[180px] truncate">{tx.description}</span>
+                            <span className="font-mono text-[11px] text-muted tabular-nums">
+                                {tx.direction === "income" ? `+${formatNumber(Number(tx.amount))}` : `−${formatNumber(Number(tx.amount))}`} ₫
+                            </span>
+                        </button>
+                    ))}
+                </div>
+            )}
+        </div>
     );
 }

@@ -307,7 +307,7 @@ def test_google_auth_routes(setup: tuple[AuthService, MemoryAuthStore]) -> None:
     # Callback with valid state succeeds
     good_cb = client.get(f"/api/auth/google/callback?code=mock-code&state={state}")
     assert good_cb.status_code == 302
-    assert good_cb.headers["Location"] == "/dashboard"
+    assert good_cb.headers["Location"] == "/chat"
     cb_cookies = good_cb.headers.get_all("Set-Cookie")
     assert any("wmbg_session=" in c for c in cb_cookies)
 

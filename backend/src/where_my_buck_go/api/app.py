@@ -209,7 +209,7 @@ def create_app(service: AuthService | None = None, *, production: bool | None = 
         except Exception as exc:
             return redirect(f"/login?error={quote(f'Google authentication failed: {exc}')}")
 
-        response = redirect("/dashboard")
+        response = redirect("/chat")
         set_session_cookies(response, result.token, result.csrf, samesite="Lax")
         set_oauth_state_cookie(response, "", max_age=0)
         return response

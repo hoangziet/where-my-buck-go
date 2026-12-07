@@ -74,16 +74,31 @@ export function ProposalCard({
             : proposal.operation === "undo"
                 ? "Restore entry"
                 : direction === "income" ? "Money In" : "Money Out";
+    const imageAttachment = proposal.evidence?.find((ev) => ev.kind === "image");
 
     return (
         <article className="bg-surface border border-border rounded-[16px] overflow-hidden">
             <div className="p-4 flex flex-col gap-3">
                 <div className="flex items-start justify-between gap-3">
+                    {imageAttachment && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                            src={`/api/evidence/${imageAttachment.id}`}
+                            alt={description || "Draft attachment"}
+                            className="w-12 h-12 rounded-[10px] border border-border object-cover shrink-0"
+                        />
+                    )}
                     <div className="min-w-0 flex-1 flex flex-col gap-1">
                         <div className="flex flex-wrap items-center gap-1.5">
                             <span className="inline-flex items-center rounded-[6px] border border-border bg-bg px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.06em] text-muted">
                                 {operationBadge}
                             </span>
+                            {imageAttachment && (
+                                <span className="inline-flex items-center gap-1 rounded-[6px] bg-bg px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.06em] text-ink">
+                                    <AppIcon name={imageAttachment.imageKind === "moment" ? "images" : "receipt"} size={11} />
+                                    {imageAttachment.imageKind === "moment" ? "Moment" : "Receipt"}
+                                </span>
+                            )}
                             <span className="inline-flex items-center rounded-[6px] bg-bg px-2 py-0.5 text-xs text-muted">
                                 {CATEGORY_LABELS[category]}
                             </span>

@@ -128,9 +128,12 @@ export const CATEGORY_LABELS: Record<Category, string> = {
   other: "Other",
 };
 
+export type ImageKind = "moment" | "receipt";
+
 export interface EvidenceReference {
   id: string;
   kind: "text" | "image";
+  imageKind?: ImageKind;
 }
 
 export interface TransactionDto {
@@ -200,6 +203,7 @@ export interface ProposalDto {
   canConfirm: boolean;
   confirmedTransactionId: string | null;
   evidenceIds: string[];
+  evidence?: EvidenceReference[];
 }
 
 export function listOpenProposals(): Promise<{ items: ProposalDto[] }> {
@@ -290,9 +294,13 @@ export interface DashboardSummary {
   start: string;
   end: string;
   totals: { income: string; expense: string };
+  previousTotals?: { income: string; expense: string; start: string; end: string };
+  daysElapsed?: number;
+  dailyBurn?: string;
   days: { date: string; income: string; expense: string }[];
   categories: Partial<Record<Category, string>>;
   balance: { income: string; expense: string };
+  recentMoments?: TransactionDto[];
 }
 
 export function dashboardSummary(period: "week" | "month"): Promise<DashboardSummary> {
@@ -316,7 +324,16 @@ export interface TraceEntry {
 }
 
 export type ChatResponse = { chatId?: string; debugTrace?: TraceEntry[] } & (
-  | { kind: "qa"; message: string; start: string; end: string; totals: { income: string; expense: string } }
+  | {
+      kind: "qa";
+      message: string;
+      queryMode?: "summary" | "detail";
+      suggestDetails?: boolean;
+      referencedTransactions?: TransactionDto[];
+      start?: string;
+      end?: string;
+      totals?: { income: string; expense: string };
+    }
   | {
       kind: "intake";
       proposals: ProposalDto[];
@@ -379,6 +396,7 @@ export interface StoredMessage {
   createdAt: string;
   debugTrace?: TraceEntry[] | null;
   evidenceId?: string | null;
+  referencedTransactions?: TransactionDto[];
 }
 
 export function getChatMessages(chatId: string): Promise<{ items: StoredMessage[] }> {
@@ -407,6 +425,7 @@ export function deletePin(id: string): Promise<{ ok: boolean }> {
 
 export interface ImageIntakeResponse {
   kind: "image_intake";
+  imageKind?: ImageKind;
   proposal: ProposalDto;
   message: string;
   chatId?: string;
