@@ -403,21 +403,34 @@ def test_chat_qa_owner_scoping_and_ambiguous_fallback(
     client, csrf, other, other_csrf = ledger_client
     _, identifier = create_and_confirm(client, csrf)
     model = chat_model(client)
-    model.responses = {"route_message": {"specialist": "unknown", "date": "2026-11-09"},
-                       "answer_finance": {"answer": "Bạn đã chi 17.500 VND."}}
+    model.responses = {
+        "route_message": {"specialist": "unknown", "queryMode": "summary"},
+        "generate_sql": {
+            "sql": (
+                "SELECT category, COALESCE(SUM(amount), 0) AS expense "
+                "FROM transactions "
+                "WHERE direction = 'expense' AND occurred_date = DATE '2026-11-09' "
+                "GROUP BY category"
+            ),
+            "queryMode": "summary",
+            "start": "2026-11-09",
+            "end": "2026-11-09",
+        },
+        "answer_finance": {"answer": "Bạn đã chi 17.500 VND. Bạn có muốn xem chi tiết không?"},
+    }
     question = "Ngày 9/11 tôi đã chi bao nhiêu?"
     response = chat_post(client, csrf, question)
     assert response.json["kind"] == "qa"
-    assert response.json["totals"] == {"income": "0", "expense": "17500"}
-    assert response.json["categories"] == {"bills": "17500"}
-    assert '"category_expenses_vnd"' in model.calls[1][1]
-    assert '"bills": "17500"' in model.calls[1][1]
-    assert '"Nap data"' in model.calls[1][1]
+    assert response.json["queryMode"] == "summary"
+    assert response.json["suggestDetails"] is True
+    assert response.json["referencedTransactions"] == []
+    assert '"bills"' in model.calls[2][1]
+    assert '"17500"' in model.calls[2][1]
     other_response = chat_post(other, other_csrf, question)
-    assert other_response.json["totals"] == {"income": "0", "expense": "0"}
+    assert other_response.json["suggestDetails"] is False
     assert identifier not in model.calls[-1][1]
-    assert '"expense": "0"' in model.calls[-1][1]
-    assert [name for name, _ in model.calls] == ["route_message", "answer_finance"] * 2
+    assert '"sqlRows": []' in model.calls[-1][1]
+    assert [name for name, _ in model.calls] == ["route_message", "generate_sql", "answer_finance"] * 2
 
 
 def test_chat_bad_model_date_hint_falls_back_to_month(
@@ -425,10 +438,19 @@ def test_chat_bad_model_date_hint_falls_back_to_month(
 ) -> None:
     client, csrf, _, _ = ledger_client
     model = chat_model(client)
-    model.responses = {"route_message": {"specialist": "unknown", "date": "not a date"},
-                       "answer_finance": {"answer": "Chưa có giao dịch."}}
+    model.responses = {
+        "route_message": {"specialist": "unknown"},
+        "generate_sql": {
+            "sql": "SELECT COALESCE(SUM(amount), 0) AS total FROM transactions WHERE direction = 'expense'",
+            "queryMode": "summary",
+            "start": "not a date",
+            "end": "not a date",
+        },
+        "answer_finance": {"answer": "Chưa có giao dịch."},
+    }
     response = chat_post(client, csrf, "Tôi chi bao nhiêu?")
     assert response.status_code == 200 and response.json["kind"] == "qa"
+    assert "start" not in response.json
 
 
 def test_chat_custom_range_is_owner_scoped_and_bounded(
@@ -437,16 +459,31 @@ def test_chat_custom_range_is_owner_scoped_and_bounded(
     client, csrf, _, _ = ledger_client
     create_and_confirm(client, csrf)
     model = chat_model(client)
-    model.responses = {"route_message": {"specialist": "qa", "range": "custom", "date": "",
-                                                 "start": "2026-11-01", "end": "2026-11-30"},
-                       "answer_finance": {"answer": "Bạn đã chi 17.500 VND."}}
+    model.responses = {
+        "route_message": {"specialist": "qa", "queryMode": "summary"},
+        "generate_sql": {
+            "sql": (
+                "SELECT COALESCE(SUM(amount), 0) AS expense FROM transactions "
+                "WHERE direction = 'expense' AND occurred_date BETWEEN DATE '2026-11-01' AND DATE '2026-11-30'"
+            ),
+            "queryMode": "summary",
+            "start": "2026-11-01",
+            "end": "2026-11-30",
+        },
+        "answer_finance": {"answer": "Bạn đã chi 17.500 VND."},
+    }
     response = chat_post(client, csrf, "Tổng chi tháng 11/2026?")
     assert response.json["start"] == "2026-11-01" and response.json["end"] == "2026-11-30"
-    assert response.json["totals"]["expense"] == "17500"
-    model.responses["route_message"] = {"specialist": "qa", "range": "custom", "date": "",
-                                        "start": "2020-01-01", "end": "2030-01-01"}
-    assert chat_post(client, csrf, "Tất cả giao dịch?").status_code == 200
-    assert "2030" not in model.calls[-1][1]
+    assert response.json["suggestDetails"] is True
+    model.responses["generate_sql"] = {
+        "sql": "SELECT COUNT(*) AS cnt FROM transactions",
+        "queryMode": "summary",
+        "start": "2020-01-01",
+        "end": "2030-01-01",
+    }
+    unbounded = chat_post(client, csrf, "Tất cả giao dịch?")
+    assert unbounded.status_code == 200
+    assert "2030" not in unbounded.json.get("end", "")
 
 
 def test_chat_change_never_confirms_and_csrf_is_required(
@@ -617,14 +654,22 @@ def test_chat_change_edit_keeps_unmentioned_fields(
 def test_chat_bounded_history_and_validation(ledger_client: tuple[FlaskClient, str, FlaskClient, str]) -> None:
     client, csrf, _, _ = ledger_client
     model = chat_model(client)
-    model.responses = {"route_message": {"specialist": "qa", "date": ""},
-                       "answer_finance": {"answer": "Chưa có dữ liệu."}}
+    model.responses = {
+        "route_message": {"specialist": "qa"},
+        "generate_sql": {
+            "sql": "SELECT COALESCE(SUM(amount), 0) AS total FROM transactions",
+            "queryMode": "summary",
+            "start": "",
+            "end": "",
+        },
+        "answer_finance": {"answer": "Chưa có dữ liệu."},
+    }
     body = {"text": "Bao nhiêu?", "expectedVersion": 0,
             "history": [{"role": "user", "text": "Xin chào"}]}
     response = client.post("/api/chat/messages", json=body, headers=headers(csrf))
     assert response.status_code == 200 and response.json["kind"] == "qa"
     assert [step["title"] for step in response.json["debugTrace"] if step["kind"] == "step"] == [
-        "Classify request", "Aggregate account totals", "Compose response",
+        "Classify request", "Run read-only SQL query", "Compose response",
     ]
     assert any(step["kind"] == "sql" and "SELECT" in step["sql"] for step in response.json["debugTrace"])
     assert "Xin chào" in model.calls[-1][1]
@@ -742,8 +787,16 @@ def test_chat_history_is_persisted_and_owner_scoped(
 ) -> None:
     client, csrf, other, other_csrf = ledger_client
     model = chat_model(client)
-    model.responses = {"route_message": {"specialist": "qa", "date": ""},
-                       "answer_finance": {"answer": "Chưa có dữ liệu."}}
+    model.responses = {
+        "route_message": {"specialist": "qa"},
+        "generate_sql": {
+            "sql": "SELECT COUNT(*) AS cnt FROM transactions",
+            "queryMode": "summary",
+            "start": "",
+            "end": "",
+        },
+        "answer_finance": {"answer": "Chưa có dữ liệu."},
+    }
     first = client.post("/api/chat/messages", json={"text": "Bao nhiêu?", "expectedVersion": 0},
                         headers=headers(csrf))
     assert first.status_code == 200
@@ -843,8 +896,15 @@ def test_chat_message_with_client_timezone_and_debug_trace_data(
     prop = client.post("/api/proposals", json=new_expense(date=today_str), headers=headers(csrf))
     client.post(f'/api/proposals/{prop.json["id"]}/confirm', json={"expectedVersion": 1}, headers=headers(csrf))
     model = chat_model(client)
-    model.responses["route_message"] = {
-        "specialist": "qa", "date": "", "range": "this_month", "start": "", "end": "",
+    model.responses["route_message"] = {"specialist": "qa", "queryMode": "summary"}
+    model.responses["generate_sql"] = {
+        "sql": (
+            f"SELECT COALESCE(SUM(amount), 0) AS expense FROM transactions "
+            f"WHERE direction = 'expense' AND occurred_date = DATE '{today_str}'"
+        ),
+        "queryMode": "summary",
+        "start": today_str,
+        "end": today_str,
     }
     model.responses["answer_finance"] = {"answer": "Bạn đã chi 17.500 VND."}
 
@@ -865,11 +925,9 @@ def test_chat_message_with_client_timezone_and_debug_trace_data(
     trace = body["debugTrace"]
     step_with_data = [e for e in trace if e.get("kind") == "step" and "data" in e]
     assert len(step_with_data) >= 1
-    # Check that aggregate step data recorded totals
-    agg_steps = [e for e in step_with_data if e.get("title") == "Aggregate account totals"]
-    assert len(agg_steps) == 1
-    assert "totals" in agg_steps[0]["data"]
-    assert agg_steps[0]["data"]["totals"]["expense"] == "17500"
+    sql_steps = [e for e in step_with_data if e.get("title") == "Run read-only SQL query"]
+    assert len(sql_steps) == 1
+    assert sql_steps[0]["data"]["rowCount"] == 1
 
 
 def test_salary_mode_toggle_and_privacy_filtering(
@@ -944,8 +1002,14 @@ def test_salary_mode_toggle_and_privacy_filtering(
     # Also perform a salary chat exchange
     model = chat_model(client)
     model.responses = {
-        "route_message": {"specialist": "qa", "date": ""},
-        "answer_finance": {"answer": "Lương tháng 11 là 50 triệu."},
+        "route_message": {"specialist": "qa", "queryMode": "summary"},
+        "generate_sql": {
+            "sql": "SELECT COALESCE(SUM(amount), 0) AS salary_total FROM transactions WHERE category = 'salary'",
+            "queryMode": "summary",
+            "start": salary_date,
+            "end": salary_date,
+        },
+        "answer_finance": {"answer": "Lương tháng này là 50 triệu."},
     }
     chat_resp = client.post(
         "/api/chat/messages",
@@ -1350,3 +1414,98 @@ def test_telegram_photo_caption_creates_moment_draft_and_confirms(
     assert confirm_res.status_code == 200
     txs = client.get("/api/transactions").json["items"]
     assert len(txs) == 1 and txs[0]["evidence"][0]["imageKind"] == "moment"
+
+
+def test_text_to_sql_detail_hydrates_moments_persists_in_history_and_repairs_invalid_sql(
+    ledger_client: tuple[FlaskClient, str, FlaskClient, str],
+) -> None:
+    client, csrf, _, _ = ledger_client
+    model = chat_model(client)
+    image = b"\x89PNG\r\n\x1a\n" + b"movie-moment-bytes"
+
+    model.responses = {
+        "preview_payment_image": {
+            "image_kind": "moment",
+            "amount": "200000",
+            "currency": "VND",
+            "occurred_date": "2026-11-20",
+            "occurred_time": "20:15",
+            "time_source": "explicit",
+            "description": "Cinema night with friends",
+            "status": "not_applicable",
+            "direction": "expense",
+            "category": "entertainment",
+            "reply_message": "Moment draft ready.",
+        }
+    }
+    intake = client.post(
+        "/api/chat/image-intake",
+        data={"image": (BytesIO(image), "cinema.png"), "caption": "Cinema night 200k"},
+        headers=headers(csrf),
+    )
+    assert intake.status_code == 201
+    confirmed = client.post(
+        f'/api/proposals/{intake.json["proposal"]["id"]}/confirm',
+        json={"expectedVersion": 1},
+        headers=headers(csrf),
+    )
+    tx_id = confirmed.json["transaction"]["id"]
+
+    # First generate_sql call attempts a forbidden table ('users'), triggering 1 automatic self-repair retry!
+    sql_attempts = [
+        {"sql": "SELECT * FROM users", "queryMode": "detail", "start": "", "end": ""},
+        {
+            "sql": (
+                "SELECT t.id, t.description, t.amount, e.image_kind "
+                "FROM transactions t LEFT JOIN evidence e ON e.transaction_id = t.id "
+                "WHERE t.description ILIKE '%cinema%'"
+            ),
+            "queryMode": "detail",
+            "start": "2026-11-20",
+            "end": "2026-11-20",
+        },
+    ]
+
+    orig_call = model.call_function
+
+    def scripted_call(
+        prompt: str,
+        name: str,
+        parameters: dict[str, object],
+        *,
+        image: bytes | None = None,
+        mime_type: str | None = None,
+    ) -> dict[str, object]:
+        if name == "generate_sql":
+            model.calls.append((name, prompt))
+            return sql_attempts.pop(0)
+        return orig_call(prompt, name, parameters, image=image, mime_type=mime_type)
+
+    model.call_function = scripted_call  # type: ignore[method-assign]
+    model.responses = {
+        "route_message": {"specialist": "qa", "queryMode": "detail"},
+        "answer_finance": {
+            "answer": "You spent 200,000 VND on Cinema night with friends on Nov 20.",
+            "referencedTransactionIds": [tx_id],
+        },
+    }
+
+    lookup = client.post(
+        "/api/chat/messages",
+        json={"text": "Show me the cinema night entry", "expectedVersion": 0},
+        headers=headers(csrf),
+    )
+    assert lookup.status_code == 200, lookup.json
+    assert lookup.json["queryMode"] == "detail"
+    assert lookup.json["suggestDetails"] is False
+    refs = lookup.json["referencedTransactions"]
+    assert len(refs) == 1 and refs[0]["id"] == tx_id
+    assert refs[0]["evidence"][0]["imageKind"] == "moment"
+
+    # Reopening chat history hydrates referencedTransactions with its moment attachment
+    chat_id = lookup.json["chatId"]
+    stored = client.get(f"/api/chats/{chat_id}/messages").json["items"]
+    assert len(stored) == 2
+    assert len(stored[1]["referencedTransactions"]) == 1
+    assert stored[1]["referencedTransactions"][0]["id"] == tx_id
+    assert stored[1]["referencedTransactions"][0]["evidence"][0]["imageKind"] == "moment"

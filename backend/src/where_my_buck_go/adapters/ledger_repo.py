@@ -6,11 +6,12 @@ from datetime import date, datetime
 from typing import cast
 from uuid import uuid4
 
-from sqlalchemy import func, insert, select, update
+from sqlalchemy import func, insert, select, text, update
 from sqlalchemy.engine import Connection, Engine
 from sqlalchemy.engine.row import RowMapping
 
 from where_my_buck_go.adapters.db import (
+    APP_ROLE,
     evidence,
     idempotency,
     owner_connection,
@@ -333,3 +334,21 @@ class PostgresLedgerStore(LedgerStore):
                 statement = statement.where(transactions.c.category != "salary")
             rows = conn.execute(statement.group_by(transactions.c.category)).all()
         return {cast(str, category): str(amount) for category, amount in rows}
+
+    def run_readonly_sql(self, owner: str, sql: str) -> list[dict[str, object]]:
+        with self.engine.begin() as conn:
+            conn.exec_driver_sql("SET TRANSACTION READ ONLY")
+            conn.exec_driver_sql("SET LOCAL statement_timeout = '3000ms'")
+            conn.execute(text("SELECT set_config('app.user_id', :owner, true)"), {"owner": owner})
+            conn.exec_driver_sql(f"SET LOCAL ROLE {APP_ROLE}")
+            rows = conn.execute(text(sql)).mappings().fetchmany(50)
+        serialized: list[dict[str, object]] = []
+        for row in rows:
+            item: dict[str, object] = {}
+            for col, val in row.items():
+                if val is None or isinstance(val, (bool, int, str)):
+                    item[str(col)] = val
+                else:
+                    item[str(col)] = str(val)
+            serialized.append(item)
+        return serialized

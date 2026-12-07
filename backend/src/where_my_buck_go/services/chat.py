@@ -1,9 +1,11 @@
 """AI-first coordinator: read-only Q&A and draft-only transaction intake & changes."""
 
 import json
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 from typing import Protocol, TypeGuard
 from zoneinfo import ZoneInfo
+
+from sqlalchemy.exc import SQLAlchemyError
 
 from where_my_buck_go.domain.ledger import CATEGORIES, InvalidProposal, ProposalRecord
 from where_my_buck_go.domain.money import InvalidMoney
@@ -22,6 +24,7 @@ from where_my_buck_go.services.ledger import (
     proposal_view,
     transaction_view,
 )
+from where_my_buck_go.services.text_to_sql import LEDGER_SCHEMA_PROMPT, UnsafeSqlError, prepare_readonly_sql
 
 _ROUTE_FIELDS: dict[str, object] = {
     "type": "OBJECT",
@@ -34,13 +37,36 @@ _ROUTE_FIELDS: dict[str, object] = {
                            "or category rankings; 'detail' when they ask to see individual transactions, ask 'show "
                            "details' / 'yes' to a breakdown offer, or ask about a specific purchase/moment.",
         },
-        "date": {"type": "STRING", "description": "YYYY-MM-DD when asking about a single date; otherwise empty"},
-        "range": {"type": "STRING", "enum": ["single_day", "today", "yesterday", "this_month",
-                                             "last_month", "custom"]},
-        "start": {"type": "STRING", "description": "YYYY-MM-DD for a custom range; otherwise empty"},
-        "end": {"type": "STRING", "description": "YYYY-MM-DD for a custom range; otherwise empty"},
     },
-    "required": ["specialist", "date"],
+    "required": ["specialist"],
+}
+
+_SQL_PLAN_FIELDS: dict[str, object] = {
+    "type": "OBJECT",
+    "properties": {
+        "sql": {
+            "type": "STRING",
+            "description": "A single PostgreSQL read-only SELECT query over transactions, evidence, or proposals. "
+                           "Never include comments, semicolons, or schema prefixes. Always select transactions.id "
+                           "when returning individual entries so moment photos and attachments can be shown.",
+        },
+        "queryMode": {
+            "type": "STRING",
+            "enum": ["summary", "detail"],
+            "description": "'summary' for totals, cashflow overviews, category rankings, or comparisons; "
+                           "'detail' when the user asks for individual entries, replies 'show details'/'yes'/'có' "
+                           "to a breakdown offer, or asks about a specific purchase/moment.",
+        },
+        "start": {
+            "type": "STRING",
+            "description": "YYYY-MM-DD start date of the queried range if bounded, otherwise ''.",
+        },
+        "end": {
+            "type": "STRING",
+            "description": "YYYY-MM-DD end date of the queried range if bounded, otherwise ''.",
+        },
+    },
+    "required": ["sql", "queryMode", "start", "end"],
 }
 
 _ALL_CATEGORIES = list(CATEGORIES)
@@ -79,6 +105,13 @@ _ANSWER_FIELDS: dict[str, object] = {
     "type": "OBJECT",
     "properties": {
         "answer": {"type": "STRING"},
+        "referencedTransactionIds": {
+            "type": "ARRAY",
+            "items": {"type": "STRING"},
+            "description": "For 'detail' mode ONLY: exact transaction 'id' values from the SQL rows discussed in "
+                           "your answer (up to 12) so the UI can show their moment photos or attachments. "
+                           "Must be empty [] in 'summary' mode.",
+        },
     },
     "required": ["answer"],
 }
@@ -579,96 +612,164 @@ class ChatService:
         classification: dict[str, object],
         client_zone: ZoneInfo = LOCAL_ZONE,
     ) -> LedgerResult:
-        start, end = self._range(classification, now, client_zone=client_zone)
-        totals = self.ledger.store.aggregate(owner, start, end)
-        category_expenses = self.ledger.store.category_totals(owner, start, end)
-        matching_txs = [
-            {
-                "id": t.id,
-                "date": t.fields.occurred.occurred_date.isoformat(),
-                "time": t.fields.occurred.occurred_time.strftime("%H:%M") if t.fields.occurred.occurred_time else None,
-                "amount": str(t.fields.money.amount) if t.fields.money else "0",
-                "direction": t.fields.direction,
-                "category": t.fields.category,
-                "description": t.fields.description,
-            }
-            for t in self.ledger.store.list_transactions(owner)
-            if not t.deleted
-            and t.fields.occurred.occurred_date is not None
-            and start <= t.fields.occurred.occurred_date <= end
-        ][:50]
-        record_step(
-            "Aggregate account totals",
-            f"Read totals from {start.isoformat()} to {end.isoformat()} "
-            f"({len(category_expenses)} categories, {len(matching_txs)} transactions).",
-            data={
-                "range": {"start": start.isoformat(), "end": end.isoformat()},
-                "totals": totals,
-                "categoryCount": len(category_expenses),
-                "categories": category_expenses,
-                "transactionCount": len(matching_txs),
-            },
+        salary_enabled = _salary_enabled(self.ledger, owner)
+        local_now = now.astimezone(client_zone)
+        ref_stamp = local_now.strftime("%Y-%m-%d %H:%M (%A)")
+        route_mode = classification.get("queryMode")
+        mode_hint = route_mode if route_mode in ("summary", "detail") else "summary"
+        history_json = json.dumps(history[-6:], ensure_ascii=False) if history else "[]"
+
+        sql_prompt = (
+            "Write ONE read-only PostgreSQL SELECT query to answer the user's personal finance question.\n"
+            f"Reference local timestamp: {ref_stamp}. Suggested mode: {mode_hint}.\n"
+            f"{LEDGER_SCHEMA_PROMPT}\n"
+            "Rules:\n"
+            "- Output pure PostgreSQL SELECT (or WITH ... SELECT) over transactions, evidence, and/or proposals. "
+            "No schema prefixes, no comments, no DDL/DML.\n"
+            "- If queryMode is 'summary' (totals, cashflow, category rankings, comparisons, averages), compute "
+            "aggregates directly in SQL (e.g. COALESCE(SUM(amount), 0), COUNT(*), GROUP BY).\n"
+            "- If queryMode is 'detail' (user asks for a breakdown, replies 'yes'/'show details'/'xem chi tiết' to "
+            "a previous summary offer, or asks about a specific purchase/moment like 'cinema' or 'xem phim'), "
+            "SELECT t.id, t.occurred_date, t.occurred_time, t.direction, t.category, t.description, t.amount, "
+            "and LEFT JOIN evidence e ON e.transaction_id = t.id when checking photos/moments. Use ILIKE for "
+            "flexible text matching across Vietnamese/English keywords.\n"
+            "- Set 'start' and 'end' to YYYY-MM-DD bounds when the question targets a specific date window "
+            "(never end after today's local date unless explicitly queried), or '' if unbounded.\n"
+            f"Recent conversation: {history_json}\n"
+            f"User question: {text}"
         )
+
+        plan = self.model.call_function(sql_prompt, "generate_sql", _SQL_PLAN_FIELDS)
+        raw_sql = plan.get("sql")
+        if not isinstance(raw_sql, str):
+            raise InvalidProposal("Gemini did not return a SQL query")
+
+        rows: list[dict[str, object]] | None = None
+        last_error: str | None = None
+        for attempt in range(2):
+            try:
+                safe_sql = prepare_readonly_sql(raw_sql, salary_enabled=salary_enabled)
+                rows = self.ledger.store.run_readonly_sql(owner, safe_sql)
+                break
+            except (UnsafeSqlError, SQLAlchemyError) as err:
+                last_error = type(err).__name__ if isinstance(err, SQLAlchemyError) else str(err)
+                if attempt == 1:
+                    raise InvalidProposal("Could not construct a valid read-only query for that question") from None
+                repair = self.model.call_function(
+                    f"{sql_prompt}\nPrevious SQL was rejected ({last_error}): {raw_sql}\n"
+                    "Return a corrected read-only PostgreSQL SELECT query.",
+                    "generate_sql",
+                    _SQL_PLAN_FIELDS,
+                )
+                repaired_sql = repair.get("sql")
+                if not isinstance(repaired_sql, str):
+                    raise InvalidProposal("Gemini did not return a repaired SQL query") from None
+                plan = repair
+                raw_sql = repaired_sql
+
+        assert rows is not None
+        raw_mode = plan.get("queryMode")
+        query_mode = "detail" if raw_mode == "detail" else "summary"
+
+        start_date, end_date = self._parse_bounds(plan.get("start"), plan.get("end"), now, client_zone)
+        record_data: dict[str, object] = {
+            "queryMode": query_mode,
+            "rowCount": len(rows),
+        }
+        if start_date is not None and end_date is not None:
+            record_data["range"] = {"start": start_date.isoformat(), "end": end_date.isoformat()}
+        record_step(
+            "Run read-only SQL query",
+            f"Executed guarded Text-to-SQL ({query_mode} mode, {len(rows)} row(s) returned).",
+            data=record_data,
+        )
+
         context = json.dumps({
             "question": text,
-            "history": history,
-            "start": start.isoformat(),
-            "end": end.isoformat(),
-            "totals_vnd": totals,
-            "category_expenses_vnd": category_expenses,
-            "transactions": matching_txs,
+            "queryMode": query_mode,
+            "history": history[-6:],
+            "sqlRows": rows,
         }, ensure_ascii=False)
-        answer = self.model.call_function(
-            "Answer the user's finance question concisely in the EXACT language of their question (English for "
-            "English, Vietnamese for Vietnamese) using ONLY the provided account data. Do not invent numbers. "
-            "Context: " + context,
+
+        if query_mode == "summary":
+            mode_instructions = (
+                "Mode is SUMMARY:\n"
+                "- Reply concisely with the summary totals or high-level findings ONLY.\n"
+                "- Do NOT list individual transactions and do NOT render a transaction table.\n"
+                "- If matching entries exist (non-zero totals/counts), end with a short, natural question offering "
+                "to show the transaction breakdown (e.g. 'Want to see the breakdown?' in English, or "
+                "'Bạn có muốn xem chi tiết từng khoản không?' in Vietnamese).\n"
+                "- Keep referencedTransactionIds empty []."
+            )
+        else:
+            mode_instructions = (
+                "Mode is DETAIL:\n"
+                "- Present the requested entries or specific purchase/moment clearly using ONLY sqlRows.\n"
+                "- Include the exact 'id' values of the relevant transactions from sqlRows in "
+                "'referencedTransactionIds' (up to 12) so the UI displays their moment photos or attachments."
+            )
+
+        composed = self.model.call_function(
+            "Answer the user's finance question in the EXACT language of their latest message (English for English, "
+            "Vietnamese only when they asked in Vietnamese) using ONLY the provided sqlRows. Never invent numbers "
+            "or claim to modify the ledger.\n"
+            f"{mode_instructions}\nContext: {context}",
             "answer_finance",
             _ANSWER_FIELDS,
-        ).get("answer")
+        )
+        answer = composed.get("answer")
         if not isinstance(answer, str) or not 1 <= len(answer) <= 2000:
             raise InvalidProposal("Gemini returned an invalid read-only answer")
-        record_step("Compose response", "Returned a grounded answer using account-scoped data.")
-        return LedgerResult({
+
+        referenced_transactions: list[dict[str, object]] = []
+        if query_mode == "detail":
+            raw_ref_ids = composed.get("referencedTransactionIds")
+            candidate_ids: list[str] = []
+            if isinstance(raw_ref_ids, list):
+                candidate_ids = [item for item in raw_ref_ids if isinstance(item, str) and item.strip()]
+            if not candidate_ids:
+                candidate_ids = [
+                    str(row["id"])
+                    for row in rows
+                    if isinstance(row.get("id"), str) and str(row["id"]).strip()
+                ]
+            if candidate_ids:
+                referenced_transactions = self.ledger.transactions_by_ids_with_evidence(owner, candidate_ids[:12])
+
+        has_non_zero_rows = bool(rows) and any(
+            val not in (0, "0", None, False, "")
+            for row in rows
+            for val in row.values()
+        )
+        suggest_details = query_mode == "summary" and has_non_zero_rows
+
+        record_step("Compose response", "Returned a grounded answer from read-only SQL results.")
+        response_body: dict[str, object] = {
             "kind": "qa",
+            "queryMode": query_mode,
+            "suggestDetails": suggest_details,
+            "referencedTransactions": referenced_transactions,
             "message": answer,
-            "start": start.isoformat(),
-            "end": end.isoformat(),
-            "totals": totals,
-            "categories": category_expenses,
-        }, 200)
+        }
+        if start_date is not None and end_date is not None:
+            response_body["start"] = start_date.isoformat()
+            response_body["end"] = end_date.isoformat()
+        return LedgerResult(response_body, 200)
 
     @staticmethod
-    def _range(
-        classification: dict[str, object], now: datetime, client_zone: ZoneInfo = LOCAL_ZONE,
-    ) -> tuple[date, date]:
-        local = now.astimezone(client_zone).date()
-        period = classification.get("range")
-        if period == "today":
-            return local, local
-        if period == "yesterday":
-            return local - timedelta(days=1), local - timedelta(days=1)
-        if period == "last_month":
-            end = local.replace(day=1) - timedelta(days=1)
-            return end.replace(day=1), end
-        if period == "this_month":
-            return local.replace(day=1), local
-        if period == "custom":
-            first, last = classification.get("start"), classification.get("end")
-            if isinstance(first, str) and isinstance(last, str):
-                try:
-                    parsed_start = parse_transaction_date(first, now, zone=client_zone)
-                    parsed_end = parse_transaction_date(last, now, zone=client_zone)
-                    if (parsed_start is not None and parsed_end is not None and
-                            0 <= (parsed_end - parsed_start).days <= 366):
-                        return parsed_start, parsed_end
-                except InvalidTransactionTime:
-                    pass
-            return local.replace(day=1), local
-        date_hint = classification.get("date")
-        if not isinstance(date_hint, str):
-            date_hint = ""
+    def _parse_bounds(
+        raw_start: object, raw_end: object, now: datetime, client_zone: ZoneInfo,
+    ) -> tuple[date | None, date | None]:
+        if not isinstance(raw_start, str) or not isinstance(raw_end, str):
+            return None, None
+        if not raw_start.strip() or not raw_end.strip():
+            return None, None
+        local_today = now.astimezone(client_zone).date()
         try:
-            selected = parse_transaction_date(date_hint or None, now, zone=client_zone)
-        except InvalidTransactionTime:
-            selected = None
-        return (selected, selected) if selected else (local.replace(day=1), local)
+            start_d = date.fromisoformat(raw_start.strip())
+            end_d = min(date.fromisoformat(raw_end.strip()), local_today)
+        except ValueError:
+            return None, None
+        if end_d < start_d or (end_d - start_d).days > 3660:
+            return None, None
+        return start_d, end_d
