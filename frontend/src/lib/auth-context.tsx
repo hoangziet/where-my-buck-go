@@ -112,6 +112,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const lockSalary = useCallback(async () => {
+    // Hide salary on screen right away; the server confirms the lock afterwards.
+    setSalary((current) => ({ ...current, salaryUnlockedUntil: null }));
     setSalary(salaryStatus(await api.lockSalary()));
   }, []);
 

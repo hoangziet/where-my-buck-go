@@ -16,7 +16,7 @@ const COPY: Record<SalaryPinMode, { title: string; body: string; submit: string 
     },
     unlock: {
         title: "Unlock salary",
-        body: "Enter your 6-digit salary PIN. Salary entries show up for 15 minutes, then lock again.",
+        body: "Enter your 6-digit salary PIN. Salary entries stay visible while you're on this page and lock again when you leave it.",
         submit: "Unlock",
     },
     change: {

@@ -99,11 +99,11 @@ test("salary chip asks for a PIN before showing salary entries", async ({ page }
 
     await expect(page.getByText("December payroll").first()).toBeVisible();
     await expect(page.getByText("Morning coffee")).toHaveCount(0);
-    await expect(page.getByText(/Salary is unlocked until/)).toBeVisible();
+    await expect(page.getByText(/Salary is visible/)).toBeVisible();
 
     // Locking hides salary again and the filter falls back to all categories.
     await page.getByRole("button", { name: "Lock now" }).click();
-    await expect(page.getByText(/Salary is unlocked until/)).toHaveCount(0);
+    await expect(page.getByText(/Salary is visible/)).toHaveCount(0);
     await expect(page.getByText("December payroll")).toHaveCount(0);
     await expect(page.getByRole("button", { name: "All categories" })).toHaveAttribute("aria-pressed", "true");
 
@@ -141,4 +141,40 @@ test("pending entries show as a badge at the top", async ({ page }) => {
     await expect(page.getByRole("region", { name: "Pending entries" })).toBeVisible();
     await page.getByRole("button", { name: "Back to activity" }).click();
     await expect(page.getByText("Morning coffee").first()).toBeVisible();
+});
+
+async function createPinAndUnlock(page: Page) {
+    await page.getByRole("group", { name: "Category" }).getByRole("button", { name: "Salary" }).click();
+    const dialog = page.getByRole("dialog", { name: "Create a salary PIN" });
+    await dialog.getByLabel("New PIN", { exact: true }).fill("246810");
+    await dialog.getByLabel("Repeat new PIN").fill("246810");
+    await dialog.getByRole("button", { name: "Save PIN and unlock" }).click();
+    await expect(page.getByText("December payroll").first()).toBeVisible();
+}
+
+test("salary locks again when leaving Activity", async ({ page }) => {
+    const state = await mockSalaryApi(page);
+    await page.route("**/api/reports/**", (route) => route.fulfill({ status: 404, body: "{}" }));
+    await page.goto("/transactions");
+    await createPinAndUnlock(page);
+
+    const lockRequest = page.waitForResponse((res) => res.url().includes("/api/salary/lock"));
+    await page.getByRole("link", { name: "Overview" }).first().click();
+    await lockRequest;
+    expect(state.unlockedUntil).toBeNull();
+});
+
+test("salary locks again when the browser tab is hidden", async ({ page }) => {
+    const state = await mockSalaryApi(page);
+    await page.goto("/transactions");
+    await createPinAndUnlock(page);
+
+    const lockRequest = page.waitForResponse((res) => res.url().includes("/api/salary/lock"));
+    await page.evaluate(() => {
+        Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
+        document.dispatchEvent(new Event("visibilitychange"));
+    });
+    await lockRequest;
+    await expect(page.getByText("December payroll")).toHaveCount(0);
+    expect(state.unlockedUntil).toBeNull();
 });

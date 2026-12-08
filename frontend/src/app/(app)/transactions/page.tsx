@@ -72,8 +72,28 @@ function TransactionsPageInner() {
         return c && c in CATEGORY_LABELS ? (c as Category) : "all";
     })();
 
-    const { salaryUnlocked, salaryPinSet, salaryUnlockedUntil, lockSalary } = useAuth();
+    const { salaryUnlocked, salaryPinSet, lockSalary } = useAuth();
     const [pinDialog, setPinDialog] = useState<SalaryPinMode | null>(null);
+    // Salary is only for a quick look: lock it again when the user leaves this page or the browser tab.
+    const salaryUnlockedRef = useRef(salaryUnlocked);
+    useEffect(() => {
+        salaryUnlockedRef.current = salaryUnlocked;
+    }, [salaryUnlocked]);
+    useEffect(() => {
+        function lockIfOpen() {
+            if (!salaryUnlockedRef.current) return;
+            salaryUnlockedRef.current = false;
+            void lockSalary().catch(() => undefined);
+        }
+        function handleVisibility() {
+            if (document.visibilityState === "hidden") lockIfOpen();
+        }
+        document.addEventListener("visibilitychange", handleVisibility);
+        return () => {
+            document.removeEventListener("visibilitychange", handleVisibility);
+            lockIfOpen();
+        };
+    }, [lockSalary]);
     const today = appLocalISODate(new Date());
     const [calendarMonth, setCalendarMonth] = useState(today.slice(0, 7));
     const [viewMode, setViewMode] = useState<ViewMode>(initialView);
@@ -623,11 +643,11 @@ function TransactionsPageInner() {
                             );
                         })}
                     </div>
-                    {salaryUnlocked && salaryUnlockedUntil && (
+                    {salaryUnlocked && (
                         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
                             <span className="inline-flex items-center gap-1.5">
                                 <AppIcon name="lock-open-variant-outline" size={14} />
-                                Salary is unlocked until {appLocalTime(new Date(salaryUnlockedUntil))}.
+                                Salary is visible. It locks again when you leave this page.
                             </span>
                             <button
                                 type="button"

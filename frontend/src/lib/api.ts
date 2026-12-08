@@ -25,7 +25,13 @@ export function setSessionExpiredHandler(handler: (() => void) | null): void {
 
 async function request<T>(
   path: string,
-  options: { method?: string; body?: unknown; headers?: Record<string, string>; idempotencyKey?: string } = {},
+  options: {
+    method?: string;
+    body?: unknown;
+    headers?: Record<string, string>;
+    idempotencyKey?: string;
+    keepalive?: boolean;
+  } = {},
 ): Promise<T> {
   const method = options.method ?? "GET";
   const headers: Record<string, string> = { ...options.headers };
@@ -40,6 +46,7 @@ async function request<T>(
       method,
       headers,
       credentials: "include",
+      keepalive: options.keepalive,
       body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
     });
   } catch {
@@ -85,7 +92,8 @@ export function unlockSalary(pin: string): Promise<SalaryLockStatus> {
 }
 
 export function lockSalary(): Promise<SalaryLockStatus> {
-  return request("/api/salary/lock", { method: "POST" });
+  // keepalive lets the lock finish even when it is sent while the tab is closing.
+  return request("/api/salary/lock", { method: "POST", keepalive: true });
 }
 
 export function changePassword(currentPassword: string, newPassword: string): Promise<{ ok: boolean }> {
