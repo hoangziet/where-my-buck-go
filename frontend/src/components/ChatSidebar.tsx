@@ -1,9 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { AppIcon } from "@/components/AppIcon";
-import { useAuth } from "@/lib/auth-context";
 import * as api from "@/lib/api";
 import type { ChatSummary } from "@/lib/api";
 
@@ -16,6 +14,26 @@ interface ChatSidebarProps {
     refreshTrigger?: number;
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function groupChats(chats: ChatSummary[], now = new Date()) {
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const buckets: { label: string; from: number }[] = [
+        { label: "Today", from: startOfToday },
+        { label: "Yesterday", from: startOfToday - DAY_MS },
+        { label: "Previous 7 days", from: startOfToday - 7 * DAY_MS },
+        { label: "Previous 30 days", from: startOfToday - 30 * DAY_MS },
+        { label: "Older", from: -Infinity },
+    ];
+    const groups = buckets.map((b) => ({ label: b.label, items: [] as ChatSummary[] }));
+    for (const chat of chats) {
+        const time = new Date(chat.createdAt).getTime();
+        const index = buckets.findIndex((b) => (Number.isNaN(time) ? b.from === -Infinity : time >= b.from));
+        groups[index].items.push(chat);
+    }
+    return groups.filter((g) => g.items.length > 0);
+}
+
 export function ChatSidebar({
     activeChatId,
     onSelectChat,
@@ -24,7 +42,7 @@ export function ChatSidebar({
     onToggle,
     refreshTrigger = 0,
 }: ChatSidebarProps) {
-    const { username, logout } = useAuth();
+    const [query, setQuery] = useState("");
     const [chats, setChats] = useState<ChatSummary[]>([]);
     const [loading, setLoading] = useState(false);
     const [menuOpenChatId, setMenuOpenChatId] = useState<string | null>(null);
@@ -113,6 +131,9 @@ export function ChatSidebar({
         }
     }
 
+    const needle = query.trim().toLowerCase();
+    const visibleGroups = groupChats(needle ? chats.filter((c) => c.title.toLowerCase().includes(needle)) : chats);
+
     return (
         <>
             {isOpen && (
@@ -130,28 +151,45 @@ export function ChatSidebar({
                 aria-label="Chat history"
             >
                 <div className="w-[260px] flex-1 flex flex-col h-full min-h-0">
-                    <div className="p-3 shrink-0">
+                    <div className="flex shrink-0 flex-col gap-2.5 p-3">
                         <button
                             type="button"
                             onClick={onNewChat}
-                            className="w-full h-10 px-3 flex items-center gap-2 rounded-[6px] border border-border-input bg-surface text-ink text-sm font-medium hover:bg-bg transition-colors cursor-pointer"
+                            className="flex h-10 w-full cursor-pointer items-center justify-center gap-2 rounded-[8px] border-0 bg-ink px-3 text-sm font-medium text-white transition-opacity hover:opacity-90"
                         >
                             <AppIcon name="plus" size={16} />
                             <span>New conversation</span>
                         </button>
+                        {chats.length > 0 && (
+                            <label className="flex h-9 items-center gap-2 rounded-[8px] border border-border bg-bg px-2.5 text-muted focus-within:border-border-input focus-within:text-ink">
+                                <AppIcon name="magnify" size={15} className="shrink-0" />
+                                <input
+                                    type="search"
+                                    value={query}
+                                    onChange={(e) => setQuery(e.target.value)}
+                                    placeholder="Search conversations"
+                                    aria-label="Search conversations"
+                                    className="min-w-0 flex-1 border-0 bg-transparent text-xs text-ink outline-hidden placeholder:text-muted"
+                                />
+                            </label>
+                        )}
                     </div>
 
-                    <div className="flex-1 overflow-y-auto px-2 py-1 space-y-0.5">
-                        <div className="px-2.5 pt-1 pb-1.5 text-[10px] font-medium uppercase tracking-[0.06em] text-muted">
-                            Recent
-                        </div>
-
+                    <div className="sidebar-scroll flex-1 overflow-y-auto px-2 pb-3">
                         {loading && chats.length === 0 ? (
                             <div className="px-3 py-6 text-center text-xs text-muted">Loading…</div>
                         ) : chats.length === 0 ? (
                             <div className="px-3 py-6 text-center text-xs text-muted">No conversations yet</div>
+                        ) : visibleGroups.length === 0 ? (
+                            <div className="px-3 py-6 text-center text-xs text-muted">No matches</div>
                         ) : (
-                            chats.map((chat) => {
+                            visibleGroups.map((group) => (
+                            <div key={group.label} className="pb-2">
+                                <div className="sticky top-0 z-10 bg-surface px-2.5 pb-1.5 pt-3 text-[10px] font-medium uppercase tracking-[0.08em] text-muted">
+                                    {group.label}
+                                </div>
+                                <div className="space-y-0.5">
+                            {group.items.map((chat) => {
                                 const isActive = chat.id === activeChatId;
                                 const isEditing = chat.id === editingChatId;
                                 const isMenuOpen = chat.id === menuOpenChatId;
@@ -199,22 +237,17 @@ export function ChatSidebar({
                                 return (
                                     <div
                                         key={chat.id}
-                                        className={`relative w-full group flex items-center rounded-[6px] text-xs transition-colors ${
+                                        className={`relative w-full group flex items-center rounded-[8px] text-[13px] transition-colors ${
                                             isActive
-                                                ? "bg-bg text-ink font-medium"
-                                                : "bg-transparent text-muted hover:bg-bg hover:text-ink font-normal"
+                                                ? "bg-bg text-ink font-medium before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-full before:bg-signal"
+                                                : "bg-transparent text-ink-2 hover:bg-bg hover:text-ink font-normal"
                                         }`}
                                     >
                                         <button
                                             type="button"
                                             onClick={() => onSelectChat?.(chat.id)}
-                                            className="flex-1 flex items-center gap-2.5 px-2.5 py-2 text-left truncate border-0 bg-transparent cursor-pointer text-inherit font-inherit min-w-0"
+                                            className="flex-1 flex items-center gap-2.5 px-3 py-2 text-left truncate border-0 bg-transparent cursor-pointer text-inherit font-inherit min-w-0"
                                         >
-                                            <AppIcon
-                                                name={isActive ? "chat" : "chat-outline"}
-                                                size={14}
-                                                className="shrink-0"
-                                            />
                                             <span className="truncate flex-1">{chat.title}</span>
                                         </button>
 
@@ -262,33 +295,13 @@ export function ChatSidebar({
                                         </div>
                                     </div>
                                 );
-                            })
+                            })}
+                                </div>
+                            </div>
+                            ))
                         )}
                     </div>
 
-                    <div className="p-2.5 border-t border-border flex items-center justify-between gap-2 shrink-0 bg-surface">
-                        <div className="flex items-center gap-2 min-w-0 flex-1">
-                            <span className="w-7 h-7 rounded-[6px] border border-border bg-bg text-ink flex items-center justify-center font-medium text-xs shrink-0">
-                                {(username ?? "?").slice(0, 2).toUpperCase()}
-                            </span>
-                            <span className="truncate text-xs font-medium text-ink">{username}</span>
-                        </div>
-                        <Link
-                            href="/settings"
-                            aria-label="Settings"
-                            className="w-7 h-7 rounded-[6px] flex items-center justify-center text-muted hover:text-ink hover:bg-bg transition-colors"
-                        >
-                            <AppIcon name="cog-outline" size={15} />
-                        </Link>
-                        <button
-                            type="button"
-                            onClick={logout}
-                            aria-label="Sign out"
-                            className="w-7 h-7 rounded-[6px] flex items-center justify-center text-muted hover:text-ink hover:bg-bg transition-colors border-0 bg-transparent cursor-pointer"
-                        >
-                            <AppIcon name="logout" size={15} />
-                        </button>
-                    </div>
                 </div>
             </aside>
 

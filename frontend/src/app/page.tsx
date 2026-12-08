@@ -5,17 +5,17 @@ import { LandingActions } from "@/components/landing/LandingActions";
 import { HeroChatAnimation } from "@/components/landing/HeroChatAnimation";
 import { ReportPreview } from "@/components/landing/ReportPreview";
 
-const features: { icon: IconName; title: string; body: string; photos?: boolean }[] = [
+const featured = {
+    icon: "image-multiple-outline" as IconName,
+    title: "Receipts and moment photos",
+    body: "Snap a payment slip or dinner with friends, and the photo stays with the entry. Scroll back later to see what the money went on.",
+};
+
+const features: { icon: IconName; title: string; body: string }[] = [
     {
         icon: "message-text-outline",
         title: "Log it the way you would say it",
         body: 'Type "coffee 35k" or "received bonus 5m". The app fills in the amount, time, and category.',
-    },
-    {
-        icon: "image-multiple-outline",
-        title: "Receipts and moment photos",
-        body: "Snap a payment slip or dinner with friends, and the photo stays with the entry. Scroll back later to see what the money went on.",
-        photos: true,
     },
     {
         icon: "database-outline",
@@ -57,9 +57,6 @@ export default function LandingPage() {
                 style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 340px), 1fr))" }}
             >
                 <div className="flex flex-col items-start gap-6">
-                    <span className="inline-flex items-center gap-2 rounded-[6px] border border-border bg-surface px-3 py-1 text-[11px] font-medium uppercase tracking-[0.06em] text-ink">
-                        <span className="size-2 rounded-full bg-signal" /> Personal cashflow &amp; moments
-                    </span>
                     <h1
                         className="m-0 font-normal tracking-tight text-ink"
                         style={{ fontSize: "clamp(40px, 5.2vw, 64px)", lineHeight: 1.02, letterSpacing: "-0.035em" }}
@@ -99,25 +96,33 @@ export default function LandingPage() {
                             Quick enough to log a coffee while you wait in line.
                         </h2>
                     </div>
-                    <div
-                        className="grid gap-4"
-                        style={{ gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))" }}
-                    >
-                        {features.map(({ icon, title, body, photos }) => (
+                    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                        <div className="flex flex-col overflow-hidden rounded-[16px] border border-border bg-bg md:col-span-2 lg:row-span-2">
+                            <div className="relative min-h-[220px] flex-1" aria-hidden="true">
+                            <div className="absolute inset-2 grid grid-cols-[1.25fr_1fr] grid-rows-1 gap-2">
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img src="/landing/moment-pho.webp" alt="" width={720} height={720} loading="lazy"
+                                    className="size-full rounded-[10px] object-cover" />
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img src="/landing/receipt-coffee.webp" alt="" width={600} height={800} loading="lazy"
+                                    className="size-full rounded-[10px] object-cover object-[center_40%]" />
+                            </div>
+                            </div>
+                            <div className="flex shrink-0 flex-col gap-3.5 p-6 pt-4">
+                                <span className="flex size-10 items-center justify-center rounded-[6px] border border-border bg-surface text-ink">
+                                    <AppIcon name={featured.icon} size={20} />
+                                </span>
+                                <h3 className="m-0 text-lg font-medium">{featured.title}</h3>
+                                <p className="m-0 max-w-[520px] text-sm leading-relaxed text-muted">{featured.body}</p>
+                            </div>
+                        </div>
+                        {features.map(({ icon, title, body }, i) => (
                             <div
                                 key={title}
-                                className="rounded-[16px] border border-border bg-bg p-6 flex flex-col gap-3.5"
+                                className={`flex flex-col gap-3.5 rounded-[16px] border border-border bg-bg p-6 ${
+                                    i === features.length - 1 ? "md:col-span-2 lg:col-span-1" : ""
+                                }`}
                             >
-                                {photos && (
-                                    <div className="-mx-1 -mt-1 mb-1 flex gap-2.5" aria-hidden="true">
-                                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                                        <img src="/landing/moment-pho.webp" alt="" width={720} height={720} loading="lazy"
-                                            className="h-28 w-1/2 rounded-[10px] object-cover" />
-                                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                                        <img src="/landing/receipt-coffee.webp" alt="" width={600} height={800} loading="lazy"
-                                            className="h-28 w-1/2 rounded-[10px] object-cover object-[center_40%]" />
-                                    </div>
-                                )}
                                 <span className="flex size-10 items-center justify-center rounded-[6px] border border-border bg-surface text-ink">
                                     <AppIcon name={icon} size={20} />
                                 </span>

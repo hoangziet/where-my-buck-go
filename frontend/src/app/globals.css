@@ -203,3 +203,11 @@ html:has(.report-query-dialog[open]) {
   22.5% { opacity: 1; transform: scale(0.94); }
   24%, 100% { opacity: 0.45; transform: none; }
 }
+
+.sidebar-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+.sidebar-scroll:hover {
+  scrollbar-color: var(--color-border-input) transparent;
+}
