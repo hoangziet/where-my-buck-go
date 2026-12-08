@@ -17,7 +17,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from where_my_buck_go.adapters.auth_repo import PostgresAuthStore
 from where_my_buck_go.adapters.db import database_url_from_environment, engine_for, users
-from where_my_buck_go.adapters.gemini import DEFAULT_MODEL, GeminiClient
+from where_my_buck_go.adapters.gemini import DEFAULT_MODEL, GeminiClient, fallback_models_from_environment
 from where_my_buck_go.adapters.google_auth import GoogleAuthClient, google_auth_from_environment
 from where_my_buck_go.adapters.history_repo import PostgresHistoryStore
 from where_my_buck_go.adapters.ledger_repo import PostgresLedgerStore
@@ -95,8 +95,11 @@ def create_app(service: AuthService | None = None, *, production: bool | None = 
         history = HistoryService(PostgresHistoryStore(engine), ledger.store)
     if ledger is not None:
         if chat is None and os.environ.get("GEMINI_API_KEY"):
-            chat = ChatService(GeminiClient(os.environ["GEMINI_API_KEY"],
-                                                  os.environ.get("GEMINI_MODEL", DEFAULT_MODEL)), ledger, history)
+            model = GeminiClient(
+                os.environ["GEMINI_API_KEY"], os.environ.get("GEMINI_MODEL", DEFAULT_MODEL),
+                fallback_models_from_environment(os.environ.get("GEMINI_FALLBACK_MODELS")),
+            )
+            chat = ChatService(model, ledger, history)
         app.register_blueprint(ledger_blueprint(ledger, chat, history))
         if engine is not None:
             hmac_key = (

@@ -8,6 +8,9 @@ from google import genai
 from google.genai import errors, types
 
 DEFAULT_MODEL = "gemini-3.1-flash-lite"
+DEFAULT_FALLBACK_MODELS = ("gemini-3.5-flash-lite", "gemini-2.5-flash")
+# Overload, rate-limit and server errors are worth retrying on a different model.
+_FALLBACK_STATUS_CODES = {429, 500, 502, 503, 504}
 _MODEL_NAME = re.compile(r"[a-zA-Z0-9_.-]+\Z")
 _MAX_IMAGE_BYTES = 4_000_000
 _TIMEOUT_MS = 20_000
@@ -18,12 +21,13 @@ class GeminiError(Exception):
 
 
 class GeminiClient:
-    def __init__(self, api_key: str, model: str = DEFAULT_MODEL) -> None:
+    def __init__(self, api_key: str, model: str = DEFAULT_MODEL, fallback_models: tuple[str, ...] = ()) -> None:
         if not api_key:
             raise ValueError("GEMINI_API_KEY is required")
-        if not _MODEL_NAME.fullmatch(model):
+        if not all(_MODEL_NAME.fullmatch(name) for name in (model, *fallback_models)):
             raise ValueError("Invalid Gemini model name")
         self.model = model
+        self.fallback_models = tuple(name for name in fallback_models if name != model)
         self._client = genai.Client(
             api_key=api_key,
             http_options=types.HttpOptions(
@@ -63,15 +67,23 @@ class GeminiClient:
             )),
             temperature=0,
         )
-        try:
-            response = self._client.models.generate_content(model=self.model, contents=parts, config=config)
-        except errors.APIError as error:
-            raise GeminiError(
-                f"Gemini returned HTTP {error.code} after retrying temporary failures"
-            ) from None
-        except httpx.TransportError:
-            raise GeminiError("Gemini is unreachable after retrying temporary failures") from None
-        return self._function_args(response, name)
+        models = (self.model, *self.fallback_models)
+        for index, model in enumerate(models):
+            last = index == len(models) - 1
+            try:
+                response = self._client.models.generate_content(model=model, contents=parts, config=config)
+            except errors.APIError as error:
+                if not last and error.code in _FALLBACK_STATUS_CODES:
+                    continue
+                raise GeminiError(
+                    f"Gemini returned HTTP {error.code} after retrying temporary failures"
+                ) from None
+            except httpx.TransportError:
+                if not last:
+                    continue
+                raise GeminiError("Gemini is unreachable after retrying temporary failures") from None
+            return self._function_args(response, name)
+        raise AssertionError("unreachable")
 
     @staticmethod
     def _function_args(response: types.GenerateContentResponse, name: str) -> dict[str, object]:
@@ -92,3 +104,10 @@ class GeminiClient:
         if not isinstance(args, dict) or not all(isinstance(key, str) for key in args):
             raise GeminiError("Gemini returned invalid function arguments")
         return args
+
+
+def fallback_models_from_environment(value: str | None) -> tuple[str, ...]:
+    """Parse GEMINI_FALLBACK_MODELS; unset means the defaults and an empty value disables fallback."""
+    if value is None:
+        return DEFAULT_FALLBACK_MODELS
+    return tuple(name.strip() for name in value.split(",") if name.strip())
