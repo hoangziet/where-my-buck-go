@@ -5,7 +5,7 @@ import { LandingActions } from "@/components/landing/LandingActions";
 import { HeroChatAnimation } from "@/components/landing/HeroChatAnimation";
 import { ReportPreview } from "@/components/landing/ReportPreview";
 
-const features: { icon: IconName; title: string; body: string }[] = [
+const features: { icon: IconName; title: string; body: string; photos?: boolean }[] = [
     {
         icon: "message-text-outline",
         title: "Log it the way you would say it",
@@ -15,6 +15,7 @@ const features: { icon: IconName; title: string; body: string }[] = [
         icon: "image-multiple-outline",
         title: "Receipts and moment photos",
         body: "Snap a payment slip or dinner with friends, and the photo stays with the entry. Scroll back later to see what the money went on.",
+        photos: true,
     },
     {
         icon: "database-outline",
@@ -102,11 +103,21 @@ export default function LandingPage() {
                         className="grid gap-4"
                         style={{ gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))" }}
                     >
-                        {features.map(({ icon, title, body }) => (
+                        {features.map(({ icon, title, body, photos }) => (
                             <div
                                 key={title}
                                 className="rounded-[16px] border border-border bg-bg p-6 flex flex-col gap-3.5"
                             >
+                                {photos && (
+                                    <div className="-mx-1 -mt-1 mb-1 flex gap-2.5" aria-hidden="true">
+                                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                                        <img src="/landing/moment-pho.webp" alt="" width={720} height={720} loading="lazy"
+                                            className="h-28 w-1/2 rounded-[10px] object-cover" />
+                                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                                        <img src="/landing/receipt-coffee.webp" alt="" width={600} height={800} loading="lazy"
+                                            className="h-28 w-1/2 rounded-[10px] object-cover object-[center_40%]" />
+                                    </div>
+                                )}
                                 <span className="flex size-10 items-center justify-center rounded-[6px] border border-border bg-surface text-ink">
                                     <AppIcon name={icon} size={20} />
                                 </span>
@@ -118,7 +129,7 @@ export default function LandingPage() {
                 </div>
             </section>
 
-            <section aria-labelledby="telegram-title" className="bg-ink text-[#F4F2F0]">
+            <section aria-labelledby="telegram-title" className="section-aurora text-[#F4F2F0]">
                 <div className="mx-auto grid max-w-[1200px] gap-10 px-5 py-20 sm:px-8 lg:grid-cols-[1fr_0.9fr] lg:items-center lg:gap-16 lg:py-24">
                     <div className="flex flex-col items-start gap-5">
                         <span className="inline-flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.08em] text-signal-bright">
@@ -140,7 +151,7 @@ export default function LandingPage() {
                             ["02", "Pair in Settings", "Paste the token once and pair your private chat with a short-lived code."],
                             ["03", "Send notes or photos", "Confirm in Telegram, or open the web app to review the entry next to its photo."],
                         ].map(([number, title, body]) => (
-                            <li key={number} className="flex gap-4 rounded-[16px] border border-white/12 bg-obsidian p-5">
+                            <li key={number} className="flex gap-4 rounded-[16px] border border-white/12 bg-obsidian/70 p-5 backdrop-blur">
                                 <span className="font-mono text-xs text-signal-bright">{number}</span>
                                 <div className="flex flex-col gap-1">
                                     <h3 className="m-0 text-base font-medium text-white">{title}</h3>
@@ -180,7 +191,7 @@ export default function LandingPage() {
                 </figure>
             </section>
 
-            <section id="answers" className="scroll-mt-20 bg-ink text-[#F4F2F0]">
+            <section id="answers" className="section-aurora scroll-mt-20 text-[#F4F2F0]">
                 <div className="mx-auto max-w-[1200px] px-5 sm:px-8 py-20 lg:py-24 grid items-center gap-12" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 420px), 1fr))" }}>
                     <div className="flex flex-col gap-4">
                         <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-signal-bright">Questions</span>

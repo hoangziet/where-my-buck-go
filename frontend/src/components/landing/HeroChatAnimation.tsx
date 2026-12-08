@@ -9,7 +9,7 @@ export function HeroChatAnimation() {
         <div
             className="hero-chat relative mx-auto w-full max-w-[460px] rounded-[20px] border border-border bg-surface/90 p-4 shadow-[0_24px_60px_-28px_rgb(15_118_110/0.45)] backdrop-blur sm:p-5"
             role="img"
-            aria-label="Example chat: a user logs 'phở bò 55k', confirms the draft, then asks how much they spent this week and gets a total."
+            aria-label="Example chat: a user sends a photo of their phở with 'phở bò 55k', confirms the draft, then asks how much they spent this week and gets a total."
         >
             <div className="mb-4 flex items-center gap-2 border-b border-border pb-3 text-xs text-muted">
                 <span className="size-2 rounded-full bg-signal" />
@@ -17,14 +17,23 @@ export function HeroChatAnimation() {
                 <span className="ml-auto font-mono tabular-nums">Today</span>
             </div>
 
-            <div className="flex min-h-[340px] flex-col gap-3" aria-hidden="true">
-                <p data-step="1" className="hero-step m-0 self-end rounded-[14px] rounded-br-[4px] bg-ink px-3.5 py-2 text-sm text-white">
-                    phở bò 55k
-                </p>
+            <div className="flex min-h-[440px] flex-col gap-3" aria-hidden="true">
+                <div data-step="1" className="hero-step self-end flex max-w-[70%] flex-col items-end gap-1.5">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                        src="/landing/moment-pho.webp"
+                        alt=""
+                        width={720}
+                        height={720}
+                        className="h-28 w-36 rounded-[14px] rounded-br-[4px] border border-border object-cover shadow-sm"
+                    />
+                    <p className="m-0 rounded-[14px] rounded-br-[4px] bg-ink px-3.5 py-2 text-sm text-white">phở bò 55k</p>
+                </div>
 
                 <div data-step="2" className="hero-step self-start w-[88%] rounded-[14px] border border-border bg-bg p-3.5">
                     <div className="flex items-center gap-2 text-[10px] font-medium uppercase tracking-[0.06em] text-muted">
                         <span className="rounded-[4px] border border-border bg-surface px-1.5 py-0.5">Money out</span>
+                        <span className="rounded-[4px] border border-border bg-surface px-1.5 py-0.5">Moment</span>
                         <span className="rounded-[4px] border border-border bg-surface px-1.5 py-0.5">Food &amp; Drink</span>
                     </div>
                     <div className="mt-2 flex items-baseline justify-between gap-3">

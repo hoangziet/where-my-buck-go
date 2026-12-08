@@ -136,11 +136,26 @@ html:has(.report-query-dialog[open]) {
 
 /* Landing hero: looping chat sketch (see HeroChatAnimation). */
 .hero-backdrop {
-  background-image:
-    radial-gradient(60% 55% at 75% 45%, rgb(45 212 191 / 0.22), transparent 70%),
-    radial-gradient(40% 40% at 15% 85%, rgb(15 118 110 / 0.10), transparent 70%),
-    radial-gradient(rgb(17 24 39 / 0.10) 1px, transparent 1px);
-  background-size: auto, auto, 22px 22px;
+  position: relative;
+  /* Photo of a real table (phở, iced coffee, receipt, phone); a paper wash keeps the headline readable. */
+  background:
+    linear-gradient(180deg, transparent 78%, var(--color-bg) 100%),
+    linear-gradient(90deg, var(--color-bg) 0%, rgb(247 247 245 / 0.95) 38%, rgb(247 247 245 / 0.55) 54%, rgb(247 247 245 / 0.05) 72%),
+    url("/landing/hero-table.webp") 70% center / cover no-repeat,
+    var(--color-bg);
+}
+@media (max-width: 1023px) {
+  .hero-backdrop {
+    background:
+      linear-gradient(180deg, rgb(247 247 245 / 0.9) 0%, rgb(247 247 245 / 0.82) 55%, var(--color-bg) 100%),
+      url("/landing/hero-table.webp") 75% center / cover no-repeat,
+      var(--color-bg);
+  }
+}
+
+/* Dark sections: teal aurora rising from the lower right. */
+.section-aurora {
+  background: url("/landing/aurora-dark.webp") right bottom / cover no-repeat, var(--color-ink);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -159,32 +174,32 @@ html:has(.report-query-dialog[open]) {
   .hero-chat [data-step="5"] { animation-name: hero-step-5; }
 }
 @keyframes hero-step-1 {
-  0%, 3.5% { opacity: 0; transform: translateY(10px); }
-  6.5%, 91% { opacity: 1; transform: none; }
+  0% { opacity: 0; transform: translateY(10px); }
+  1.5%, 91% { opacity: 1; transform: none; }
   95%, 100% { opacity: 0; transform: none; }
 }
 @keyframes hero-step-2 {
-  0%, 12.5% { opacity: 0; transform: translateY(10px); }
-  15.5%, 91% { opacity: 1; transform: none; }
+  0%, 6% { opacity: 0; transform: translateY(10px); }
+  9%, 91% { opacity: 1; transform: none; }
   95%, 100% { opacity: 0; transform: none; }
 }
 @keyframes hero-step-3 {
-  0%, 30% { opacity: 0; transform: translateY(10px); }
-  33%, 91% { opacity: 1; transform: none; }
+  0%, 24% { opacity: 0; transform: translateY(10px); }
+  27%, 91% { opacity: 1; transform: none; }
   95%, 100% { opacity: 0; transform: none; }
 }
 @keyframes hero-step-4 {
-  0%, 43% { opacity: 0; transform: translateY(10px); }
-  46%, 91% { opacity: 1; transform: none; }
+  0%, 36% { opacity: 0; transform: translateY(10px); }
+  39%, 91% { opacity: 1; transform: none; }
   95%, 100% { opacity: 0; transform: none; }
 }
 @keyframes hero-step-5 {
-  0%, 53% { opacity: 0; transform: translateY(10px); }
-  56%, 91% { opacity: 1; transform: none; }
+  0%, 46% { opacity: 0; transform: translateY(10px); }
+  49%, 91% { opacity: 1; transform: none; }
   95%, 100% { opacity: 0; transform: none; }
 }
 @keyframes hero-confirm {
-  0%, 27% { opacity: 1; transform: none; }
-  28.5% { opacity: 1; transform: scale(0.94); }
-  30%, 100% { opacity: 0.45; transform: none; }
+  0%, 21% { opacity: 1; transform: none; }
+  22.5% { opacity: 1; transform: scale(0.94); }
+  24%, 100% { opacity: 0.45; transform: none; }
 }
