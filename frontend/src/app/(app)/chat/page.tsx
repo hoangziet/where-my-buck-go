@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { AppIcon } from "@/components/AppIcon";
 import { ChatSidebar } from "@/components/ChatSidebar";
 import * as api from "@/lib/api";
-import type { ChatHistoryItem, DashboardSummary, ProposalDto, TraceEntry, TransactionDto } from "@/lib/api";
+import type { ChatHistoryItem, DashboardSummary, ProposalDto, StoredMessage, TraceEntry, TransactionDto } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { formatVND, formatVNDSigned } from "@/lib/format";
 import { FormattedMessage } from "@/components/chat/FormattedMessage";
@@ -91,6 +91,9 @@ function ChatPageInner({ urlChatId }: { urlChatId?: string }) {
     const fileInput = useRef<HTMLInputElement>(null);
     const cameraInput = useRef<HTMLInputElement>(null);
     const ownedChatId = useRef<string | undefined | null>(null);
+    // Bumped whenever the visible conversation changes, so a reply that was in flight
+    // never lands in a conversation it was not sent from.
+    const viewGeneration = useRef(0);
     const retryRequest = useRef<ChatRetry | null>(null);
     const proposalIdempotencyKeys = useRef(new Map<string, string>());
     const imagePreviewUrls = useRef(new Set<string>());
@@ -145,9 +148,48 @@ function ChatPageInner({ urlChatId }: { urlChatId?: string }) {
         return created;
     }
 
+    const showConversation = useCallback((id: string, items: StoredMessage[]) => {
+        setChatId(id);
+        setMessages(
+            items.map((m) =>
+                m.role === "user"
+                    ? { role: "user", text: m.text, imageEvidenceId: m.evidenceId ?? undefined }
+                    : {
+                          role: "assistant",
+                          kind: "stored",
+                          text: m.text,
+                          referencedTransactions: m.referencedTransactions,
+                          debugTrace: m.debugTrace ?? undefined,
+                      },
+            ),
+        );
+        setHistory(items.slice(-8).map((m) => ({ role: m.role, text: m.text })));
+    }, []);
+
+    const showLoadError = useCallback((error: unknown) => {
+        setMessages([
+            {
+                role: "assistant",
+                kind: "error",
+                text: error instanceof Error ? error.message : "Could not load this conversation.",
+            },
+        ]);
+    }, []);
+
+    const loadConversation = useCallback((id: string, isCurrent: () => boolean) => {
+        api.getChatMessages(id)
+            .then((res) => {
+                if (isCurrent()) showConversation(id, res.items);
+            })
+            .catch((error: unknown) => {
+                if (isCurrent()) showLoadError(error);
+            });
+    }, [showConversation, showLoadError]);
+
     useEffect(() => {
         if (urlChatId === ownedChatId.current) return;
         ownedChatId.current = urlChatId;
+        viewGeneration.current += 1;
         if (!urlChatId) {
             queueMicrotask(() => {
                 setMessages([]);
@@ -159,37 +201,30 @@ function ChatPageInner({ urlChatId }: { urlChatId?: string }) {
         let active = true;
         api.getChatMessages(urlChatId)
             .then((res) => {
-                if (!active) return;
-                setChatId(urlChatId);
-                setMessages(
-                    res.items.map((m) =>
-                        m.role === "user"
-                            ? { role: "user", text: m.text, imageEvidenceId: m.evidenceId ?? undefined }
-                            : {
-                                  role: "assistant",
-                                  kind: "stored",
-                                  text: m.text,
-                                  referencedTransactions: m.referencedTransactions,
-                                  debugTrace: m.debugTrace ?? undefined,
-                              },
-                    ),
-                );
-                setHistory(res.items.slice(-8).map((m) => ({ role: m.role, text: m.text })));
+                if (active) showConversation(urlChatId, res.items);
             })
             .catch((error: unknown) => {
-                if (!active) return;
-                setMessages([
-                    {
-                        role: "assistant",
-                        kind: "error",
-                        text: error instanceof Error ? error.message : "Could not load this conversation.",
-                    },
-                ]);
+                if (active) showLoadError(error);
             });
         return () => {
             active = false;
         };
-    }, [urlChatId]);
+    }, [urlChatId, showConversation, showLoadError]);
+
+    /** True when the view still shows the conversation a request was sent from. */
+    function stillViewing(generation: number, replyChatId: string | undefined): boolean {
+        if (generation === viewGeneration.current) return true;
+        // The user navigated away. Their message and the reply are saved on the server,
+        // so if they came back to that conversation, reload it from there.
+        const viewing = ownedChatId.current;
+        if (replyChatId && viewing === replyChatId) {
+            const reloadGeneration = viewGeneration.current;
+            loadConversation(replyChatId, () => reloadGeneration === viewGeneration.current);
+        }
+        setRefreshSidebarTrigger((prev) => prev + 1);
+        void refreshPendingDrafts();
+        return false;
+    }
 
     function pushHistory(userText: string, assistantText: string) {
         setHistory((prev) =>
@@ -268,6 +303,7 @@ function ChatPageInner({ urlChatId }: { urlChatId?: string }) {
         if (!isRetry) setMessages((prev) => [...prev, { role: "user", text }]);
         setInput("");
         setSending(true);
+        const generation = viewGeneration.current;
         try {
             const res = await api.sendChatMessage(
                 text,
@@ -276,6 +312,10 @@ function ChatPageInner({ urlChatId }: { urlChatId?: string }) {
                 request.idempotencyKey,
                 request.pendingProposalIds,
             );
+            if (!stillViewing(generation, res.chatId ?? request.chatId)) {
+                retryRequest.current = null;
+                return;
+            }
             if (res.chatId && res.chatId !== chatId) {
                 setChatId(res.chatId);
                 ownedChatId.current = res.chatId;
@@ -316,6 +356,7 @@ function ChatPageInner({ urlChatId }: { urlChatId?: string }) {
             pushHistory(text, historyText);
             retryRequest.current = null;
         } catch (err) {
+            if (generation !== viewGeneration.current) return;
             retryRequest.current = request;
             setInput(text);
             const text2 = err instanceof Error ? err.message : "Something went wrong";
@@ -368,8 +409,13 @@ function ChatPageInner({ urlChatId }: { urlChatId?: string }) {
         setPendingImageUrl(null);
         if (!isRetry) setMessages((prev) => [...prev, { role: "user", text: caption, imagePreviewUrl: previewUrl }]);
         setSending(true);
+        const generation = viewGeneration.current;
         try {
             const res = await api.imageIntake(file, caption || undefined, request.idempotencyKey, chatId);
+            if (!stillViewing(generation, res.chatId ?? request.chatId)) {
+                retryRequest.current = null;
+                return;
+            }
             if (res.chatId && res.chatId !== chatId) {
                 setChatId(res.chatId);
                 ownedChatId.current = res.chatId;
@@ -391,6 +437,7 @@ function ChatPageInner({ urlChatId }: { urlChatId?: string }) {
             pushHistory(caption || (res.imageKind === "moment" ? "Moment photo" : "Receipt photo"), res.message);
             retryRequest.current = null;
         } catch (err) {
+            if (generation !== viewGeneration.current) return;
             retryRequest.current = request;
             setInput(caption);
             setPendingImage(file);
