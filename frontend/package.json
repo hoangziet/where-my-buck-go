@@ -14,9 +14,11 @@
     "@iconify/react": "^6.0.5",
     "next": "16.4.6",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "sql-formatter": "15.9.1"
   },
   "devDependencies": {
+    "@iconify-json/ph": "^1.2.2",
     "@playwright/test": "^1.65.0",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
@@ -25,8 +27,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
     "tailwindcss": "4.3.3",
-    "typescript": "^5",
-    "@iconify-json/ph": "^1.2.2"
+    "typescript": "^5"
   },
   "overrides": {
     "@typescript-eslint/typescript-estree": {

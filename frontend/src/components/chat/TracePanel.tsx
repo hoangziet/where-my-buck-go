@@ -1,6 +1,7 @@
 "use client";
 
 import { AppIcon } from "@/components/AppIcon";
+import { SqlBlock } from "@/components/chat/SqlBlock";
 import { formatVNDSigned } from "@/lib/format";
 import type { TraceEntry } from "@/lib/api";
 
@@ -130,21 +131,9 @@ export function TracePanel({ entries }: { entries: TraceEntry[] }) {
                         {entry.data && <StepDataPreview data={entry.data} />}
                         {entry.sql && (
                             <div className="mt-2 flex flex-col gap-2">
-                                {entry.inlinedSql && (
-                                    <div>
-                                        <span className="text-[10px] font-medium uppercase tracking-[0.06em] text-muted">Executed SQL</span>
-                                        <pre className="mt-1 mb-0 overflow-x-auto whitespace-pre-wrap break-all rounded-[6px] bg-ink p-3 text-[11px] leading-relaxed text-[#F4F2F0]">
-                                            <code>{entry.inlinedSql}</code>
-                                        </pre>
-                                    </div>
-                                )}
+                                {entry.inlinedSql && <SqlBlock label="Executed SQL" sql={entry.inlinedSql} />}
                                 {(!entry.inlinedSql || entry.inlinedSql !== entry.sql) && (
-                                    <div>
-                                        {entry.inlinedSql && <span className="text-[10px] font-medium uppercase tracking-[0.06em] text-muted">SQL Template</span>}
-                                        <pre className="mt-1 mb-0 overflow-x-auto whitespace-pre-wrap break-all rounded-[6px] bg-ink p-3 text-[11px] leading-relaxed text-[#D3D3D3]">
-                                            <code>{entry.sql}</code>
-                                        </pre>
-                                    </div>
+                                    <SqlBlock label={entry.inlinedSql ? "SQL Template" : undefined} sql={entry.sql} muted={!!entry.inlinedSql} />
                                 )}
                             </div>
                         )}
