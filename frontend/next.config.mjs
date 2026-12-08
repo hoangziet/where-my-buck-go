@@ -1,12 +1,11 @@
-import type { NextConfig } from "next";
-
 const backendOrigin = process.env.BACKEND_ORIGIN ?? "http://127.0.0.1:5000";
 
-const nextConfig: NextConfig = {
+/** @type {import("next").NextConfig} */
+const nextConfig = {
   cacheComponents: true,
   experimental: {
     // Chat requests make several LLM calls; match gunicorn's 90s worker timeout instead of the 30s default.
-    proxyTimeout: 90_000,
+    proxyTimeout: 90000,
   },
   partialPrefetching: true,
   turbopack: {
