@@ -118,7 +118,7 @@ export function ReportPreview() {
                         <code>{sampleSql}</code>
                     </pre>
                     <p className="mb-0 mt-4 text-xs leading-relaxed text-muted">
-                        Every query runs inside a read-only transaction scoped by PostgreSQL Row-Level Security to your signed-in account, with a strict statement timeout and row cap.
+                        Every query runs in a read-only transaction, limited to your account by PostgreSQL row-level security, with a statement timeout and a row cap.
                     </p>
                 </div>
             </dialog>

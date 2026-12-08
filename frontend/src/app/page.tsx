@@ -7,40 +7,40 @@ import { ReportPreview } from "@/components/landing/ReportPreview";
 const features: { icon: PhosphorIconName; title: string; body: string }[] = [
     {
         icon: "chat-teardrop-text",
-        title: "Just say what happened",
-        body: "Type “coffee 35k” or “received bonus 5m” naturally. Amounts, timestamps, and categories are prepared in seconds.",
+        title: "Log it the way you would say it",
+        body: 'Type "coffee 35k" or "received bonus 5m". The app fills in the amount, time, and category.',
     },
     {
         icon: "images",
-        title: "Capture moments, not just receipts",
-        body: "Snap dinner with friends, a movie night, or a payment slip. Look back on the memories behind your spending anytime.",
+        title: "Receipts and moment photos",
+        body: "Snap a payment slip or dinner with friends, and the photo stays with the entry. Scroll back later to see what the money went on.",
     },
     {
         icon: "database",
-        title: "Ask real questions",
-        body: "Get concise answers first, drill into details when you want, and inspect the exact read-only SQL behind every figure.",
+        title: "Ask about your money",
+        body: "Answers come back short. Open the details to see the matching entries and the read-only SQL behind each number.",
     },
     {
         icon: "check",
         title: "One-tap confirmation",
-        body: "Nothing touches your ledger until you confirm it. Review in a glance, tap once to save, or adjust any detail.",
+        body: "Each entry waits as a draft until you confirm it. Tap once to save, or edit a field first.",
     },
     {
         icon: "squares-four",
-        title: "Cashflow at a glance",
-        body: "Track Money In, Money Out, Net balance, and daily burn rate without wrestling spreadsheets.",
+        title: "This month at a glance",
+        body: "See money in, money out, your net balance, and how much you spend per day.",
     },
     {
         icon: "clock-counter-clockwise",
-        title: "Full history & export",
-        body: "Browse by list, calendar, or photo timeline. Undo mistakes cleanly and export any view to CSV.",
+        title: "History and CSV export",
+        body: "Browse entries as a list, a calendar, or a photo timeline. Undo a mistake, or export any view to CSV.",
     },
 ];
 
 const steps = [
-    { n: "01", title: "Say it or snap it", body: "Send a quick note, a photo of the moment, or a receipt from the web app or Telegram." },
-    { n: "02", title: "Confirm in one tap", body: "Check the compact card. If everything looks right, confirm immediately." },
-    { n: "03", title: "Stay on top of cashflow", body: "See Money In vs. Money Out clearly and revisit the moments worth spending on." },
+    { n: "01", title: "Say it or snap it", body: "Send a note, a receipt, or a photo from the web app or Telegram." },
+    { n: "02", title: "Confirm in one tap", body: "Check the draft card and tap Confirm if it looks right." },
+    { n: "03", title: "Check your totals", body: "Compare money in and out, and look back at what you spent it on." },
 ];
 
 export default function LandingPage() {
@@ -61,10 +61,10 @@ export default function LandingPage() {
                         className="m-0 font-normal tracking-tight text-ink"
                         style={{ fontSize: "clamp(40px, 5.2vw, 64px)", lineHeight: 1.02, letterSpacing: "-0.035em" }}
                     >
-                        Know what came in, what went out, and what it meant.
+                        Log your spending in a chat and see where the money goes.
                     </h1>
                     <p className="m-0 text-[17px] leading-relaxed text-muted max-w-[520px]">
-                        Log money in and out the way you talk. Attach a receipt or a photo of the moment, confirm in one tap, and ask clear questions whenever you want the bigger picture.
+                        Type what you spent or earned, or send a photo of the receipt. Confirm the draft with one tap, then ask things like &quot;How much did I spend on food this month?&quot;
                     </p>
                     <div className="flex flex-wrap gap-3">
                         <LandingActions placement="hero" />
@@ -99,9 +99,9 @@ export default function LandingPage() {
             <section id="features" className="scroll-mt-20 border-y border-border bg-surface">
                 <div className="mx-auto max-w-[1200px] px-5 sm:px-8 py-20 lg:py-24 flex flex-col gap-12">
                     <div className="flex flex-col gap-3 max-w-[640px]">
-                        <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted">Built for everyday clarity</span>
+                        <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted">Features</span>
                         <h2 className="m-0 text-[36px] sm:text-[42px] font-normal leading-[1.06] tracking-tight">
-                            Fast enough to use in line. Clear enough to trust all year.
+                            Quick enough to log a coffee while you wait in line.
                         </h2>
                     </div>
                     <div
@@ -134,7 +134,7 @@ export default function LandingPage() {
                             Log notes and photos straight from Telegram.
                         </h2>
                         <p className="m-0 max-w-[540px] text-base leading-7 text-[#A8A6A3]">
-                            Pair your private BotFather bot in Settings. Send a quick message, receipt, or moment photo on the go — each entry waits as a clean draft until you confirm it.
+                            Pair your own BotFather bot in Settings, then send messages, receipts, or photos from your phone. Each one waits as a draft until you confirm it.
                         </p>
                         <a href="#start" className="rounded-[6px] bg-signal px-5 py-3 text-sm font-medium text-ink no-underline transition-colors hover:bg-signal-hover">
                             Get started
@@ -142,9 +142,9 @@ export default function LandingPage() {
                     </div>
                     <ol className="m-0 grid list-none gap-3 p-0">
                         {[
-                            ["01", "Create your bot", "Create a personal bot with Telegram's BotFather."],
+                            ["01", "Create your bot", "Use Telegram's BotFather to make a bot that only you use."],
                             ["02", "Pair in Settings", "Paste the token once and pair your private chat with a short-lived code."],
-                            ["03", "Send notes or photos", "Confirm on Telegram or review with full photo context on the web."],
+                            ["03", "Send notes or photos", "Confirm in Telegram, or open the web app to review the entry next to its photo."],
                         ].map(([number, title, body]) => (
                             <li key={number} className="flex gap-4 rounded-[16px] border border-white/12 bg-obsidian p-5">
                                 <span className="font-mono text-xs text-signal">{number}</span>
@@ -161,7 +161,7 @@ export default function LandingPage() {
             <section id="how" className="scroll-mt-20 mx-auto max-w-[1200px] px-5 sm:px-8 py-20 lg:py-24 flex flex-col gap-12">
                 <div className="flex flex-col gap-3 max-w-[640px]">
                     <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted">How it works</span>
-                    <h2 className="m-0 text-[36px] sm:text-[42px] font-normal leading-[1.06] tracking-tight">A calm habit in three steps.</h2>
+                    <h2 className="m-0 text-[36px] sm:text-[42px] font-normal leading-[1.06] tracking-tight">From a note to your ledger in three steps.</h2>
                 </div>
                 <div className="grid gap-8" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))" }}>
                     {steps.map((s) => (
@@ -177,15 +177,15 @@ export default function LandingPage() {
             <section id="answers" className="scroll-mt-20 bg-ink text-[#F4F2F0]">
                 <div className="mx-auto max-w-[1200px] px-5 sm:px-8 py-20 lg:py-24 grid items-center gap-12" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 420px), 1fr))" }}>
                     <div className="flex flex-col gap-4">
-                        <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-signal">Transparent answers</span>
+                        <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-signal">Questions</span>
                         <h2 className="m-0 text-[36px] sm:text-[42px] font-normal leading-[1.06] tracking-tight">
-                            Concise totals first. Verified SQL underneath.
+                            Short answers, with the SQL behind them.
                         </h2>
                         <p className="m-0 text-base leading-7 text-[#A8A6A3]">
-                            Ask anything about your cashflow. You get a clean summary right away, an option to drill into matching entries and moments, and full visibility into the read-only SQL executed.
+                            Ask how much you spent or earned over any period. You get the total first, and you can open the matching entries, the photos, and the read-only SQL query that produced the answer.
                         </p>
                         <p className="m-0 border-l-2 border-signal pl-4 text-sm leading-6 text-[#D3D3D3]">
-                            Isolated at the database row level. Asking a question never alters your ledger.
+                            Queries run in a read-only transaction under PostgreSQL row-level security, so a question can only read your own entries and cannot change them.
                         </p>
                     </div>
                     <ReportPreview />
@@ -195,16 +195,16 @@ export default function LandingPage() {
             <section aria-labelledby="privacy-title" className="border-b border-border bg-surface">
                 <div className="mx-auto max-w-[1200px] px-5 py-20 sm:px-8 lg:py-24">
                     <div className="mb-10 max-w-[680px]">
-                        <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted">Private by design</span>
+                        <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-muted">Privacy</span>
                         <h2 id="privacy-title" className="mb-0 mt-2.5 text-[34px] sm:text-[40px] font-normal leading-[1.08] tracking-tight">
-                            Your ledger stays under your control.
+                            You decide what goes into your ledger.
                         </h2>
                     </div>
                     <div className="grid gap-4 md:grid-cols-3">
                         {[
-                            ["No bank credentials", "Record only what you choose through quick notes, receipts, and moment photos."],
-                            ["Explicit confirmation", "Every entry, edit, delete, and restore waits for your confirmation."],
-                            ["Portable data", "Export your activity to CSV anytime, hide salary entries on demand, or clear chat history."],
+                            ["No bank credentials", "The app never connects to your bank. It only stores what you type or photograph."],
+                            ["Explicit confirmation", "Nothing is added, edited, deleted, or restored until you confirm it."],
+                            ["Portable data", "Export your activity to CSV, hide salary entries, or clear your chat history at any time."],
                         ].map(([title, body]) => (
                             <article key={title} className="rounded-[16px] border border-border bg-bg p-6">
                                 <h3 className="m-0 text-base font-medium">{title}</h3>
@@ -219,15 +219,15 @@ export default function LandingPage() {
             </section>
 
             <section id="start" className="mx-auto max-w-[1200px] px-5 sm:px-8 py-24 flex flex-col items-center gap-5 text-center">
-                <p className="m-0 text-[11px] font-medium uppercase tracking-[0.12em] text-muted">Ready when you are</p>
+                <p className="m-0 text-[11px] font-medium uppercase tracking-[0.12em] text-muted">Get started</p>
                 <h2
                     className="m-0 font-normal tracking-tight max-w-[700px]"
                     style={{ fontSize: "clamp(32px, 4.6vw, 48px)", lineHeight: 1.05, letterSpacing: "-0.03em" }}
                 >
-                    Clarity for every buck in and out.
+                    Start with today's coffee.
                 </h2>
                 <p className="m-0 text-base text-muted max-w-[480px]">
-                    Capture entries in seconds, keep your ledger accurate, and revisit the moments behind your money.
+                    Sign in, type your first expense, and confirm it.
                 </p>
                 <LandingActions placement="footer" />
             </section>

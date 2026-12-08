@@ -201,7 +201,7 @@ test("a stale version conflict on confirm refreshes the list instead of applying
     await page.getByRole("button", { name: "Confirm edit" }).click();
 
     await expect(
-        page.getByText("This entry was updated elsewhere. The list has been refreshed — please try again."),
+        page.getByText("This entry changed somewhere else, so the list was reloaded. Please try again."),
     ).toBeVisible();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page.getByRole("row", { name: /Coffee \(edited on another device\)/ })).toBeVisible();

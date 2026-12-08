@@ -27,7 +27,7 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
     title: "Where My Buck Go",
-    description: "Personal cashflow and moments — log money in and out by chatting, snapping photos, and asking clear questions.",
+    description: "A personal finance ledger you update by chatting. Log money in and out, attach photos, and ask questions about your spending.",
     appleWebApp: {
         capable: true,
         statusBarStyle: "default",

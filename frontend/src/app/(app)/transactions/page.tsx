@@ -267,7 +267,7 @@ function TransactionsPageInner() {
         } catch {
             /* best-effort refresh */
         }
-        setError("This entry was updated elsewhere. The list has been refreshed — please try again.");
+        setError("This entry changed somewhere else, so the list was reloaded. Please try again.");
         return true;
     }
 

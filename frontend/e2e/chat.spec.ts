@@ -240,7 +240,7 @@ test("chat message timeout displays error with safe retry guidance and resends w
     await page.getByRole("button", { name: "Send" }).click();
 
     await expect(page.getByText(/Gemini is unreachable after retrying temporary failures/)).toBeVisible();
-    await expect(page.getByText(/Your message is back in the composer — send again to retry safely\./)).toBeVisible();
+    await expect(page.getByText(/Your message is back in the box\. Send it again to retry\./)).toBeVisible();
     await expect(messageBox).toHaveValue("Mua banh mi 25000");
 
     await page.getByRole("button", { name: "Send" }).click();
@@ -298,7 +298,7 @@ test("image intake timeout displays error with safe retry guidance and resends w
     await page.getByRole("button", { name: "Send" }).click();
 
     await expect(page.getByText(/Gemini is unreachable after retrying temporary failures/)).toBeVisible();
-    await expect(page.getByText(/The photo is back in the composer — send again to retry safely\./)).toBeVisible();
+    await expect(page.getByText(/The photo is back in the box\. Send it again to retry\./)).toBeVisible();
     await expect(page.locator("form").getByRole("img", { name: "Attached photo" })).toBeVisible();
     await expect(messageBox).toHaveValue("Receipt caption");
 

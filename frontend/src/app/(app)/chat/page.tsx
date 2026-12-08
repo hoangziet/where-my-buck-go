@@ -369,7 +369,7 @@ function ChatPageInner({ urlChatId }: { urlChatId?: string }) {
                 {
                     role: "assistant",
                     kind: "error",
-                    text: `${text2} Your message is back in the composer — send again to retry safely.`,
+                    text: `${text2} Your message is back in the box. Send it again to retry.`,
                     debugTrace,
                 },
             ]);
@@ -452,7 +452,7 @@ function ChatPageInner({ urlChatId }: { urlChatId?: string }) {
                 {
                     role: "assistant",
                     kind: "error",
-                    text: `${text} The photo is back in the composer — send again to retry safely.`,
+                    text: `${text} The photo is back in the box. Send it again to retry.`,
                     debugTrace,
                 },
             ]);
@@ -526,7 +526,7 @@ function ChatPageInner({ urlChatId }: { urlChatId?: string }) {
             );
             setMessages((prev) => [
                 ...prev,
-                { role: "assistant", kind: "change", text: `Ready to ${operation} — confirm below.`, proposal },
+                { role: "assistant", kind: "change", text: `Confirm below to ${operation} this entry.`, proposal },
             ]);
         } catch (err) {
             const text = err instanceof Error ? err.message : "Could not prepare that change";
