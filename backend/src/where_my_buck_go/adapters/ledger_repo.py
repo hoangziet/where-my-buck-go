@@ -37,7 +37,9 @@ def _fields(row: RowMapping) -> LedgerFields:
     amount = Money(row["amount"], row["currency"]) if row["amount"] is not None else None
     return LedgerFields(amount, row["direction"], row["description"],
                         TransactionTime(row["occurred_date"], row["occurred_time"], row["period"],
-                                        row["time_source"]), row["category"])
+                                        row["time_source"]),
+                        # Drafts saved before categories existed were never backfilled; read them as "other".
+                        row["category"] or "other")
 
 
 def _values(fields: LedgerFields) -> dict[str, object]:
@@ -184,7 +186,7 @@ class PostgresLedgerStore(LedgerStore):
                 proposals.c.owner_id == owner, proposals.c.state == "draft",
             )
             if not salary_visible:
-                statement = statement.where(proposals.c.category != "salary")
+                statement = statement.where(proposals.c.category.is_distinct_from("salary"))
             rows = conn.execute(statement.order_by(
                 proposals.c.created_at.desc(), proposals.c.id.desc(),
             ).limit(200)).mappings().all()

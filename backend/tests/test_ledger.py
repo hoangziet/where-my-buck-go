@@ -6,12 +6,14 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from io import BytesIO
 from pathlib import Path
+from typing import cast
 from uuid import uuid4
 from zoneinfo import ZoneInfo
 
 import pytest
 from flask.testing import FlaskClient
 from sqlalchemy import create_engine, insert, text
+from sqlalchemy.engine import Engine
 
 from where_my_buck_go.adapters.auth_repo import PostgresAuthStore
 from where_my_buck_go.adapters.db import engine_for, install_row_level_security, metadata, owner_connection, users
@@ -1516,3 +1518,23 @@ def test_text_to_sql_detail_hydrates_moments_persists_in_history_and_repairs_inv
     assert stored[1]["referencedTransactions"][0]["id"] == tx_id
     assert stored[1]["referencedTransactions"][0]["evidence"][0]["imageKind"] == "moment"
 
+
+def test_legacy_draft_without_category_lists_whether_salary_is_locked_or_not(
+    ledger_client: tuple[FlaskClient, str, FlaskClient, str],
+) -> None:
+    client, csrf, _, _ = ledger_client
+    created = client.post("/api/proposals", json=new_expense(), headers=headers(csrf))
+    assert created.status_code == 201
+    engine = cast(Engine, client.application.extensions["test_engine"])
+    with engine.begin() as conn:
+        conn.execute(text("UPDATE proposals SET category = NULL WHERE id = :id"), {"id": created.json["id"]})
+
+    locked = client.get("/api/proposals")
+    assert locked.status_code == 200
+    assert [(p["id"], p["category"]) for p in locked.json["items"]] == [(created.json["id"], "other")]
+
+    assert client.put("/api/salary/pin", json={"pin": "246810"}, headers=headers(csrf)).status_code == 200
+    assert client.post("/api/salary/unlock", json={"pin": "246810"}, headers=headers(csrf)).status_code == 200
+    unlocked = client.get("/api/proposals")
+    assert unlocked.status_code == 200
+    assert [p["id"] for p in unlocked.json["items"]] == [created.json["id"]]
