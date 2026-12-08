@@ -190,7 +190,7 @@ export function ChatSidebar({
                                                 aria-label="Cancel rename"
                                                 className="w-6 h-6 flex items-center justify-center rounded-[4px] text-muted hover:text-ink hover:bg-bg transition-colors border-0 bg-transparent cursor-pointer"
                                             >
-                                                <AppIcon name="x" size={14} />
+                                                <AppIcon name="close" size={14} />
                                             </button>
                                         </div>
                                     );
@@ -211,7 +211,7 @@ export function ChatSidebar({
                                             className="flex-1 flex items-center gap-2.5 px-2.5 py-2 text-left truncate border-0 bg-transparent cursor-pointer text-inherit font-inherit min-w-0"
                                         >
                                             <AppIcon
-                                                name={isActive ? "chat-circle-fill" : "chat-circle"}
+                                                name={isActive ? "chat" : "chat-outline"}
                                                 size={14}
                                                 className="shrink-0"
                                             />
@@ -232,7 +232,7 @@ export function ChatSidebar({
                                                         : "opacity-0 group-hover:opacity-100 focus:opacity-100 text-muted hover:text-ink hover:bg-surface-wash"
                                                 }`}
                                             >
-                                                <AppIcon name="dots-three" size={16} />
+                                                <AppIcon name="dots-horizontal" size={16} />
                                             </button>
 
                                             {isMenuOpen && (
@@ -245,7 +245,7 @@ export function ChatSidebar({
                                                         onClick={(e) => startRename(chat, e)}
                                                         className="w-full flex items-center gap-2 px-3 py-2 text-ink hover:bg-bg text-left border-0 bg-transparent cursor-pointer transition-colors"
                                                     >
-                                                        <AppIcon name="pencil-simple" size={14} className="text-muted" />
+                                                        <AppIcon name="pencil-outline" size={14} className="text-muted" />
                                                         <span>Rename</span>
                                                     </button>
                                                     <div className="my-1 border-t border-border-row" />
@@ -254,7 +254,7 @@ export function ChatSidebar({
                                                         onClick={(e) => startDelete(chat, e)}
                                                         className="w-full flex items-center gap-2 px-3 py-2 text-danger hover:bg-danger-bg text-left border-0 bg-transparent cursor-pointer transition-colors"
                                                     >
-                                                        <AppIcon name="trash" size={14} />
+                                                        <AppIcon name="trash-can-outline" size={14} />
                                                         <span>Delete</span>
                                                     </button>
                                                 </div>
@@ -278,7 +278,7 @@ export function ChatSidebar({
                             aria-label="Settings"
                             className="w-7 h-7 rounded-[6px] flex items-center justify-center text-muted hover:text-ink hover:bg-bg transition-colors"
                         >
-                            <AppIcon name="gear-six" size={15} />
+                            <AppIcon name="cog-outline" size={15} />
                         </Link>
                         <button
                             type="button"
@@ -286,7 +286,7 @@ export function ChatSidebar({
                             aria-label="Sign out"
                             className="w-7 h-7 rounded-[6px] flex items-center justify-center text-muted hover:text-ink hover:bg-bg transition-colors border-0 bg-transparent cursor-pointer"
                         >
-                            <AppIcon name="sign-out" size={15} />
+                            <AppIcon name="logout" size={15} />
                         </button>
                     </div>
                 </div>

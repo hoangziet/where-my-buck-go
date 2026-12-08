@@ -81,7 +81,7 @@ export function RefreshRangeDataButton({ start, end }: { start: string; end: str
                 disabled={loading}
                 className="flex items-center gap-1.5 border rounded-[6px] px-3 min-h-8 text-xs font-medium bg-surface text-ink border-border-input hover:bg-bg cursor-pointer transition-colors duration-150 disabled:opacity-50"
             >
-                <AppIcon name="arrows-clockwise" size={13} className={loading ? "animate-spin" : "text-muted"} />
+                <AppIcon name="refresh" size={13} className={loading ? "animate-spin" : "text-muted"} />
                 <span>{loading ? "Updating…" : "Recalculate"}</span>
             </button>
             {liveTotals && (
@@ -168,7 +168,7 @@ export function ReferencedTransactionsGrid({
                                         loading="lazy"
                                     />
                                     <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 rounded-[6px] bg-ink/85 px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.06em] text-signal-bright">
-                                        <AppIcon name={img.imageKind === "moment" ? "images" : "receipt"} size={11} />
+                                        <AppIcon name={img.imageKind === "moment" ? "image-multiple-outline" : "receipt-text-outline"} size={11} />
                                         {img.imageKind === "moment" ? "Moment" : "Receipt"}
                                     </span>
                                 </div>
@@ -198,7 +198,7 @@ export function ReferencedTransactionsGrid({
                             onClick={() => onOpenNote(tx)}
                             className="inline-flex items-center gap-1.5 rounded-[6px] border border-border-input bg-surface px-2.5 py-1 text-xs text-ink cursor-pointer transition-colors hover:bg-bg"
                         >
-                            <AppIcon name="eye" size={13} className="text-muted" />
+                            <AppIcon name="eye-outline" size={13} className="text-muted" />
                             <span className="max-w-[180px] truncate">{tx.description}</span>
                             <span className="font-mono text-[11px] text-muted tabular-nums">
                                 {tx.direction === "income" ? `+${formatNumber(Number(tx.amount))}` : `−${formatNumber(Number(tx.amount))}`} ₫

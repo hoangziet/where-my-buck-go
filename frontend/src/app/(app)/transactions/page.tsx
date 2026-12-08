@@ -453,7 +453,7 @@ function TransactionsPageInner() {
                         disabled={visible.length === 0}
                         className="flex items-center gap-1.5 bg-surface border border-border-input rounded-[6px] px-3.5 min-h-10 text-sm font-medium text-ink cursor-pointer transition-colors duration-150 hover:bg-bg disabled:opacity-50"
                     >
-                        <AppIcon name="download-simple" size={16} />
+                        <AppIcon name="download" size={16} />
                         <span className="hidden sm:inline">Export CSV</span>
                     </button>
                     <button
@@ -542,9 +542,9 @@ function TransactionsPageInner() {
                     >
                         {(
                             [
-                                { mode: "list", label: "List", icon: "list-dashes" },
-                                { mode: "calendar", label: "Calendar", icon: "calendar-blank" },
-                                { mode: "moments", label: "Moments", icon: "images" },
+                                { mode: "list", label: "List", icon: "format-list-bulleted" },
+                                { mode: "calendar", label: "Calendar", icon: "calendar-blank-outline" },
+                                { mode: "moments", label: "Moments", icon: "image-multiple-outline" },
                             ] as const
                         ).map(({ mode, label, icon }) => (
                             <button
@@ -595,7 +595,7 @@ function TransactionsPageInner() {
                                     ))}
                             </select>
                             <AppIcon
-                                name="caret-down"
+                                name="chevron-down"
                                 size={14}
                                 className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-muted"
                             />
@@ -606,7 +606,7 @@ function TransactionsPageInner() {
                             onClick={() => setMobileFiltersOpen((open) => !open)}
                             className="lg:hidden inline-flex items-center gap-1.5 text-xs font-medium bg-surface border border-border-input rounded-[6px] px-3 min-h-10 cursor-pointer"
                         >
-                            <AppIcon name="sliders-horizontal" size={14} />
+                            <AppIcon name="tune-variant" size={14} />
                             <span>More filters</span>
                         </button>
                     </div>
@@ -698,7 +698,7 @@ function TransactionsPageInner() {
 
                     {!loading && momentsByMonth.length === 0 && (
                         <div className="rounded-[16px] border border-border bg-surface p-10 text-center flex flex-col items-center gap-2">
-                            <AppIcon name="images" size={26} className="text-muted" />
+                            <AppIcon name="image-multiple-outline" size={26} className="text-muted" />
                             <p className="m-0 text-sm font-medium text-ink">No moments found</p>
                             <p className="m-0 text-xs text-muted max-w-[380px]">
                                 Snap a photo of dinner, a cinema outing, or a trip in Ask with a short note like &ldquo;Cinema with friends 200k&rdquo; to build your flashback timeline.
@@ -751,7 +751,7 @@ function TransactionsPageInner() {
                                                     />
                                                     <span className="absolute top-3 left-3 inline-flex items-center gap-1 rounded-[6px] bg-ink/85 px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.06em] text-signal-bright">
                                                         <AppIcon
-                                                            name={item.imageKind === "moment" ? "images" : "receipt"}
+                                                            name={item.imageKind === "moment" ? "image-multiple-outline" : "receipt-text-outline"}
                                                             size={11}
                                                         />
                                                         {item.imageKind === "moment" ? "Moment" : "Receipt"}
@@ -980,7 +980,7 @@ function TransactionsPageInner() {
                                                             }
                                                             className="w-8 h-8 rounded-[6px] text-muted border-0 bg-transparent cursor-pointer inline-flex items-center justify-center transition-colors duration-150 hover:bg-bg hover:text-ink"
                                                         >
-                                                            <AppIcon name={img ? "images" : "eye"} size={16} />
+                                                            <AppIcon name={img ? "image-multiple-outline" : "eye-outline"} size={16} />
                                                         </button>
                                                         <button
                                                             type="button"
@@ -989,7 +989,7 @@ function TransactionsPageInner() {
                                                             disabled={Boolean(pendingChange)}
                                                             className="w-8 h-8 rounded-[6px] text-muted border-0 bg-transparent cursor-pointer inline-flex items-center justify-center transition-colors duration-150 hover:bg-bg hover:text-ink"
                                                         >
-                                                            <AppIcon name="pencil-simple" size={16} />
+                                                            <AppIcon name="pencil-outline" size={16} />
                                                         </button>
                                                         <button
                                                             type="button"
@@ -998,7 +998,7 @@ function TransactionsPageInner() {
                                                             disabled={deletingIds.has(t.id) || Boolean(pendingChange)}
                                                             className="w-8 h-8 rounded-[6px] text-muted border-0 bg-transparent cursor-pointer inline-flex items-center justify-center transition-colors duration-150 hover:bg-danger-bg hover:text-danger disabled:opacity-50 disabled:cursor-not-allowed"
                                                         >
-                                                            <AppIcon name="trash" size={16} />
+                                                            <AppIcon name="trash-can-outline" size={16} />
                                                         </button>
                                                     </td>
                                                 </tr>

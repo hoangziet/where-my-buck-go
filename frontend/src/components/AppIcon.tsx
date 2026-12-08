@@ -1,9 +1,9 @@
 "use client";
 
 import { Icon } from "@iconify/react";
-import { PH_ICONS, type PhosphorIconName } from "./ph-icons";
+import { ICONS, type IconName } from "./icons";
 
-export type { PhosphorIconName };
+export type { IconName };
 
 export function AppIcon({
     name,
@@ -11,14 +11,14 @@ export function AppIcon({
     className,
     "aria-hidden": ariaHidden = true,
 }: {
-    name: PhosphorIconName;
+    name: IconName;
     size?: number;
     className?: string;
     "aria-hidden"?: boolean;
 }) {
     return (
         <Icon
-            icon={PH_ICONS[name]}
+            icon={ICONS[name]}
             width={size}
             height={size}
             className={className}

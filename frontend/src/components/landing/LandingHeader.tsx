@@ -50,7 +50,7 @@ export function LandingHeader() {
                     aria-controls="landing-mobile-navigation"
                     onClick={() => setMenuOpen((open) => !open)}
                 >
-                    <AppIcon name={menuOpen ? "x" : "list"} size={20} />
+                    <AppIcon name={menuOpen ? "close" : "menu"} size={20} />
                 </button>
 
                 <nav aria-label="Main" className="hidden items-center gap-x-7 text-sm md:flex">

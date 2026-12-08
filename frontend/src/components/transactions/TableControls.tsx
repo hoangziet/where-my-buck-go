@@ -18,7 +18,7 @@ export function SortableHeader({
     className?: string;
 }) {
     const active = sort.key === column;
-    const iconName = !active ? "arrows-down-up" : sort.dir === "asc" ? "arrow-up" : "arrow-down";
+    const iconName = !active ? "swap-vertical" : sort.dir === "asc" ? "arrow-up" : "arrow-down";
     return (
         <th
             aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}
@@ -79,7 +79,7 @@ export function ClearFiltersButton({ onClick }: { onClick: () => void }) {
             onClick={onClick}
             className="flex items-center gap-1.5 self-start lg:self-end text-xs font-medium bg-surface text-muted border border-border-input rounded-[6px] px-3 min-h-10 cursor-pointer transition-colors duration-150 hover:bg-bg hover:text-ink"
         >
-            <AppIcon name="x" size={14} />
+            <AppIcon name="close" size={14} />
             Reset
         </button>
     );
@@ -98,7 +98,7 @@ export function SearchInput({
 }) {
     return (
         <div className="flex items-center gap-2.5 bg-surface border border-border-input rounded-[10px] px-3.5 min-h-10 transition-colors duration-150 has-[input:focus]:border-ink">
-            <AppIcon name="magnifying-glass" size={16} className="text-muted shrink-0" />
+            <AppIcon name="magnify" size={16} className="text-muted shrink-0" />
             <label htmlFor={id} className="sr-only">
                 Search activity
             </label>

@@ -9,7 +9,7 @@ The web app is the primary delivery channel and opens directly on **Ask (`/chat`
 ## Current Architecture
 
 - Backend: Python, Flask, SQLAlchemy, and PostgreSQL with versioned Alembic migrations and Row-Level Security (`wmbg_app`).
-- Frontend: Next.js, React, and TypeScript styled with the **Ramp Design System** (`#F4F2F0` warm canvas, `#FFFFFF` cards with `1px #E5E7EB` hairline borders, `#0C0A08` ink, `#E4F222` highlighter yellow primary actions, and `tabular-nums`) and a single offline Iconify icon family (**Phosphor Icons**). The frontend and backend run as separate services in local Docker Compose; Next.js proxies `/api/*` requests to Flask.
+- Frontend: Next.js, React, and TypeScript styled with a teal palette (`#F7F7F5` canvas, `#FFFFFF` cards with `1px #E5E7EB` hairline borders, `#111827` ink, `#0F766E` teal primary actions, and `tabular-nums`) and a single offline Iconify icon family (**Material Design Icons**, `@iconify-json/mdi`). The frontend and backend run as separate services in local Docker Compose; Next.js proxies `/api/*` requests to Flask.
 - AI & Guarded Text-to-SQL:
   - Gemini structured function calls handle intent routing, full-AI natural-language timestamp resolution, and unified Moment vs. Receipt image extraction.
   - Financial Q&A uses a guarded Text-to-SQL engine (`sqlglot` PostgreSQL AST validation) restricted to a single read-only `SELECT` / `WITH ... SELECT` over safe ledger tables (`transactions`, `evidence`, `transaction_evidence`), executed inside `SET TRANSACTION READ ONLY` with PostgreSQL Row-Level Security, salary-privacy filtering, a `3000ms` statement timeout, and a 50-row cap. The model can never mutate data or confirm ledger changes.

@@ -37,7 +37,7 @@ export function TransactionDetailsModal({ transaction, onClose, onEdit, onViewEv
                         onClick={onClose}
                         className="rounded-[6px] p-2 text-muted hover:bg-bg hover:text-ink border-0 bg-transparent cursor-pointer flex items-center justify-center"
                     >
-                        <AppIcon name="x" size={16} />
+                        <AppIcon name="close" size={16} />
                     </button>
                 </div>
                 <p className={`my-4 font-mono text-2xl font-medium tabular-nums ${transaction.direction === "income" ? "text-inflow" : "text-ink"}`}>

@@ -122,7 +122,7 @@ export default function SettingsPage() {
                     onClick={handleLogout}
                     className="inline-flex items-center gap-2 rounded-[6px] border border-border-input bg-surface px-3.5 min-h-10 text-sm font-medium text-ink cursor-pointer transition-colors hover:bg-surface-wash"
                 >
-                    <AppIcon name="sign-out" size={16} />
+                    <AppIcon name="logout" size={16} />
                     <span>Sign out</span>
                 </button>
             </div>
@@ -130,7 +130,7 @@ export default function SettingsPage() {
             <section className="bg-surface border border-border rounded-[16px] p-6 flex flex-col gap-4 max-w-[560px]">
                 <div className="flex items-start gap-3">
                     <span className="flex size-9 shrink-0 items-center justify-center rounded-[6px] border border-border bg-bg text-ink">
-                        <AppIcon name="shield-check" size={18} />
+                        <AppIcon name="shield-check-outline" size={18} />
                     </span>
                     <div>
                         <h2 className="m-0 text-base font-medium">Salary privacy</h2>
@@ -157,7 +157,7 @@ export default function SettingsPage() {
             <section className="bg-surface border border-border rounded-[16px] p-6 flex flex-col gap-4 max-w-[560px]">
                 <div className="flex items-start gap-3">
                     <span className="flex size-9 shrink-0 items-center justify-center rounded-[6px] border border-border bg-bg text-ink">
-                        <AppIcon name="telegram-logo" size={18} />
+                        <AppIcon name="telegram" size={18} />
                     </span>
                     <div>
                         <h2 className="m-0 text-base font-medium">Telegram bot</h2>
@@ -243,7 +243,7 @@ export default function SettingsPage() {
             >
                 <div className="flex items-start gap-3">
                     <span className="flex size-9 shrink-0 items-center justify-center rounded-[6px] border border-border bg-bg text-ink">
-                        <AppIcon name="lock-simple" size={18} />
+                        <AppIcon name="lock-outline" size={18} />
                     </span>
                     <div>
                         <h2 className="m-0 text-base font-medium">Change password</h2>

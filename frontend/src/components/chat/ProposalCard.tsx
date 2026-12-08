@@ -95,7 +95,7 @@ export function ProposalCard({
                             </span>
                             {imageAttachment && (
                                 <span className="inline-flex items-center gap-1 rounded-[6px] bg-bg px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.06em] text-ink">
-                                    <AppIcon name={imageAttachment.imageKind === "moment" ? "images" : "receipt"} size={11} />
+                                    <AppIcon name={imageAttachment.imageKind === "moment" ? "image-multiple-outline" : "receipt-text-outline"} size={11} />
                                     {imageAttachment.imageKind === "moment" ? "Moment" : "Receipt"}
                                 </span>
                             )}
@@ -220,7 +220,7 @@ export function ProposalCard({
                                     onClick={() => setEditing((open) => !open)}
                                     className="inline-flex items-center gap-1 font-medium text-xs bg-surface text-ink border border-border-input rounded-[6px] px-3 min-h-9 cursor-pointer transition-colors duration-150 hover:bg-bg"
                                 >
-                                    <AppIcon name="pencil-simple" size={13} />
+                                    <AppIcon name="pencil-outline" size={13} />
                                     <span>{editing ? "Done" : "Edit"}</span>
                                 </button>
                             )}

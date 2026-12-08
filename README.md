@@ -90,7 +90,7 @@ Next.js web app ── same-origin API proxy ── Flask API ── PostgreSQL
                                               └── private evidence storage
 ```
 
-- **Frontend:** Next.js, React, TypeScript, Ramp Design System, offline Phosphor Icons (`@iconify/react`).
+- **Frontend:** Next.js, React, TypeScript, a teal design palette, offline Material Design Icons (`@iconify/react`, `@iconify-json/mdi`).
 - **Backend:** Python, Flask, SQLAlchemy, Alembic, PostgreSQL with Row-Level Security.
 - **AI:** Gemini structured function calls for full-AI timestamp resolution, Moment/Receipt photo intake, and `sqlglot`-guarded read-only Text-to-SQL.
 - **Local evidence:** private filesystem volume. **Production evidence:** private AWS S3 bucket.

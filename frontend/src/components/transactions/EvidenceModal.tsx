@@ -115,7 +115,7 @@ export function EvidenceModal({ transaction, onClose }: { transaction: Transacti
                         onClick={onClose}
                         className="w-8 h-8 rounded-[6px] text-muted border-0 bg-transparent cursor-pointer flex items-center justify-center transition-colors duration-150 hover:bg-bg hover:text-ink"
                     >
-                        <AppIcon name="x" size={16} />
+                        <AppIcon name="close" size={16} />
                     </button>
                 </div>
                 <p className="m-0 text-xs text-muted">

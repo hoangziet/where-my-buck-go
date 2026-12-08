@@ -1,23 +1,23 @@
 import Link from "next/link";
-import { AppIcon, type PhosphorIconName } from "@/components/AppIcon";
+import { AppIcon, type IconName } from "@/components/AppIcon";
 import { LandingHeader } from "@/components/landing/LandingHeader";
 import { LandingActions } from "@/components/landing/LandingActions";
 import { HeroChatAnimation } from "@/components/landing/HeroChatAnimation";
 import { ReportPreview } from "@/components/landing/ReportPreview";
 
-const features: { icon: PhosphorIconName; title: string; body: string }[] = [
+const features: { icon: IconName; title: string; body: string }[] = [
     {
-        icon: "chat-teardrop-text",
+        icon: "message-text-outline",
         title: "Log it the way you would say it",
         body: 'Type "coffee 35k" or "received bonus 5m". The app fills in the amount, time, and category.',
     },
     {
-        icon: "images",
+        icon: "image-multiple-outline",
         title: "Receipts and moment photos",
         body: "Snap a payment slip or dinner with friends, and the photo stays with the entry. Scroll back later to see what the money went on.",
     },
     {
-        icon: "database",
+        icon: "database-outline",
         title: "Ask about your money",
         body: "Answers come back short. Open the details to see the matching entries and the read-only SQL behind each number.",
     },
@@ -27,12 +27,12 @@ const features: { icon: PhosphorIconName; title: string; body: string }[] = [
         body: "Each entry waits as a draft until you confirm it. Tap once to save, or edit a field first.",
     },
     {
-        icon: "squares-four",
+        icon: "view-grid-outline",
         title: "This month at a glance",
         body: "See money in, money out, your net balance, and how much you spend per day.",
     },
     {
-        icon: "clock-counter-clockwise",
+        icon: "history",
         title: "History and CSV export",
         body: "Browse entries as a list, a calendar, or a photo timeline. Undo a mistake, or export any view to CSV.",
     },
@@ -122,7 +122,7 @@ export default function LandingPage() {
                 <div className="mx-auto grid max-w-[1200px] gap-10 px-5 py-20 sm:px-8 lg:grid-cols-[1fr_0.9fr] lg:items-center lg:gap-16 lg:py-24">
                     <div className="flex flex-col items-start gap-5">
                         <span className="inline-flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.08em] text-signal-bright">
-                            <AppIcon name="telegram-logo" size={14} /> Personal Telegram bot
+                            <AppIcon name="telegram" size={14} /> Personal Telegram bot
                         </span>
                         <h2 id="telegram-title" className="m-0 max-w-[600px] text-[34px] sm:text-[40px] font-normal leading-[1.08] tracking-tight">
                             Log notes and photos straight from Telegram.

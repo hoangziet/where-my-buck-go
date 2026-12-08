@@ -569,7 +569,7 @@ function ChatPageInner({ urlChatId }: { urlChatId?: string }) {
                             onClick={() => setSidebarOpen((prev) => !prev)}
                             className="w-8 h-8 flex items-center justify-center text-muted hover:text-ink rounded-[6px] transition-colors duration-150 hover:bg-bg border-0 bg-transparent cursor-pointer shrink-0"
                         >
-                            <AppIcon name="sidebar-simple" size={18} />
+                            <AppIcon name="dock-left" size={18} />
                         </button>
 
                         {monthSummary && (
@@ -621,7 +621,7 @@ function ChatPageInner({ urlChatId }: { urlChatId?: string }) {
                                         aria-label="Refresh pending entries"
                                         className="w-8 h-8 shrink-0 border-0 bg-transparent text-muted hover:text-ink rounded-[6px] cursor-pointer flex items-center justify-center hover:bg-bg"
                                     >
-                                        <AppIcon name="arrows-clockwise" size={16} />
+                                        <AppIcon name="refresh" size={16} />
                                     </button>
                                 </div>
                                 {draftLoadError && (
@@ -697,7 +697,7 @@ function ChatPageInner({ urlChatId }: { urlChatId?: string }) {
                                                                     : "bg-surface text-ink border-border-input hover:bg-bg"
                                                             }`}
                                                         >
-                                                            <AppIcon name={pinnedIds.has(i) ? "bookmark-simple-fill" : "bookmark-simple"} size={13} />
+                                                            <AppIcon name={pinnedIds.has(i) ? "bookmark" : "bookmark-outline"} size={13} />
                                                             {pinnedIds.has(i) ? "Pinned to Overview" : "Pin to Overview"}
                                                         </button>
                                                         <RefreshRangeDataButton start={m.start} end={m.end} />
@@ -806,7 +806,7 @@ function ChatPageInner({ urlChatId }: { urlChatId?: string }) {
                                         onClick={removePendingImage}
                                         className="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-ink text-white border-0 flex items-center justify-center cursor-pointer text-xs leading-none"
                                     >
-                                        <AppIcon name="x" size={12} />
+                                        <AppIcon name="close" size={12} />
                                     </button>
                                 </div>
                             )}
@@ -871,7 +871,7 @@ function ChatPageInner({ urlChatId }: { urlChatId?: string }) {
                                         onClick={() => cameraInput.current?.click()}
                                         className="w-9 h-9 rounded-[6px] border-0 bg-transparent text-muted flex items-center justify-center cursor-pointer transition-colors duration-150 hover:bg-bg hover:text-ink"
                                     >
-                                        <AppIcon name="camera" size={19} />
+                                        <AppIcon name="camera-outline" size={19} />
                                     </button>
                                 </div>
                                 <button

@@ -2,14 +2,14 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { AppIcon, type PhosphorIconName } from "./AppIcon";
+import { AppIcon, type IconName } from "./AppIcon";
 import { LogoMark } from "./Logo";
 import { useAuth } from "@/lib/auth-context";
 
-const navItems: { href: string; label: string; icon: PhosphorIconName; activeIcon: PhosphorIconName }[] = [
-    { href: "/chat", label: "Ask", icon: "chat-teardrop-text", activeIcon: "chat-teardrop-text-fill" },
-    { href: "/dashboard", label: "Overview", icon: "squares-four", activeIcon: "squares-four-fill" },
-    { href: "/transactions", label: "Activity", icon: "list-dashes", activeIcon: "list-dashes-fill" },
+const navItems: { href: string; label: string; icon: IconName; activeIcon: IconName }[] = [
+    { href: "/chat", label: "Ask", icon: "message-text-outline", activeIcon: "message-text" },
+    { href: "/dashboard", label: "Overview", icon: "view-grid-outline", activeIcon: "view-grid" },
+    { href: "/transactions", label: "Activity", icon: "format-list-bulleted", activeIcon: "format-list-bulleted-square" },
 ];
 
 export function TopNav() {
@@ -65,7 +65,7 @@ export function TopNav() {
                                 pathname === "/settings" ? "bg-signal text-on-signal" : "text-muted"
                             }`}
                         >
-                            <AppIcon name={pathname === "/settings" ? "gear-six-fill" : "gear-six"} size={17} />
+                            <AppIcon name={pathname === "/settings" ? "cog" : "cog-outline"} size={17} />
                         </Link>
                         <button
                             type="button"
@@ -73,7 +73,7 @@ export function TopNav() {
                             onClick={handleLogout}
                             className="w-9 h-9 rounded-[6px] text-muted border-0 bg-transparent cursor-pointer flex items-center justify-center transition-colors duration-150 hover:bg-bg hover:text-ink"
                         >
-                            <AppIcon name="sign-out" size={17} />
+                            <AppIcon name="logout" size={17} />
                         </button>
                     </div>
                 </div>
@@ -83,7 +83,7 @@ export function TopNav() {
                 aria-label="Mobile app"
                 className="fixed bottom-0 inset-x-0 z-30 flex items-center justify-around border-t border-border bg-surface/95 backdrop-blur-md px-2 pb-[env(safe-area-inset-bottom)] h-[calc(58px+env(safe-area-inset-bottom))] lg:hidden"
             >
-                {[...navItems, { href: "/settings", label: "Settings", icon: "gear-six" as const, activeIcon: "gear-six-fill" as const }].map((item) => {
+                {[...navItems, { href: "/settings", label: "Settings", icon: "cog-outline" as const, activeIcon: "cog" as const }].map((item) => {
                     const active = pathname === item.href;
                     return (
                         <Link

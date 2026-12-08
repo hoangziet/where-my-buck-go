@@ -70,7 +70,7 @@ export function FlashbackLightbox({
             >
                 <div className="flex items-center gap-2">
                     <span className="inline-flex items-center gap-1.5 rounded-[6px] border border-white/15 bg-obsidian px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.06em] text-signal-bright">
-                        <AppIcon name={imageKind === "moment" ? "images" : "receipt"} size={13} />
+                        <AppIcon name={imageKind === "moment" ? "image-multiple-outline" : "receipt-text-outline"} size={13} />
                         {imageKind === "moment" ? "Moment" : "Receipt"}
                     </span>
                     {total > 1 && (
@@ -85,7 +85,7 @@ export function FlashbackLightbox({
                     onClick={onClose}
                     className="w-9 h-9 rounded-[6px] border border-white/15 bg-obsidian text-white flex items-center justify-center cursor-pointer transition-colors hover:bg-white/15"
                 >
-                    <AppIcon name="x" size={17} />
+                    <AppIcon name="close" size={17} />
                 </button>
             </header>
 
@@ -100,7 +100,7 @@ export function FlashbackLightbox({
                         onClick={goPrev}
                         className="absolute left-0 sm:left-2 z-10 w-10 h-10 rounded-[6px] border border-white/15 bg-obsidian/90 text-white flex items-center justify-center cursor-pointer transition-colors hover:bg-white/15"
                     >
-                        <AppIcon name="caret-left" size={20} />
+                        <AppIcon name="chevron-left" size={20} />
                     </button>
                 )}
 
@@ -119,7 +119,7 @@ export function FlashbackLightbox({
                         onClick={goNext}
                         className="absolute right-0 sm:right-2 z-10 w-10 h-10 rounded-[6px] border border-white/15 bg-obsidian/90 text-white flex items-center justify-center cursor-pointer transition-colors hover:bg-white/15"
                     >
-                        <AppIcon name="caret-right" size={20} />
+                        <AppIcon name="chevron-right" size={20} />
                     </button>
                 )}
             </div>

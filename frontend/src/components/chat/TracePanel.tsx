@@ -137,7 +137,7 @@ function TraceRow({ entry }: { entry: TraceEntry }) {
     return (
         <div className="px-3.5 py-3">
             <div className="flex items-center gap-2 text-xs font-medium text-ink">
-                <AppIcon name={isSql ? "database" : "check"} size={14} />
+                <AppIcon name={isSql ? "database-outline" : "check"} size={14} />
                 <span>{isSql && entry.primary ? "Generated query" : entry.title}</span>
                 {isSql && entry.detail && <span className="font-normal text-muted">· {entry.detail}</span>}
             </div>
@@ -156,7 +156,7 @@ export function TracePanel({ entries }: { entries: TraceEntry[] }) {
     return (
         <details className="group rounded-[10px] border border-border bg-surface overflow-hidden">
             <summary className="flex items-center gap-2 px-3.5 py-2.5 text-xs font-medium text-ink-2 cursor-pointer select-none hover:bg-bg">
-                <AppIcon name="sparkle" size={14} className="text-ink" />
+                <AppIcon name="creation-outline" size={14} className="text-ink" />
                 <span>Steps &amp; SQL</span>
                 <span className="text-muted font-normal tabular-nums">
                     {steps} steps · {queries} {queries === 1 ? "query" : "queries"}

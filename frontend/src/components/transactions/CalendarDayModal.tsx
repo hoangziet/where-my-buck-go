@@ -31,7 +31,7 @@ export function CalendarDayModal({ date, transactions, onClose, onSelect }: Prop
                         onClick={onClose}
                         className="rounded-[6px] p-2 text-muted hover:bg-bg hover:text-ink border-0 bg-transparent cursor-pointer flex items-center justify-center"
                     >
-                        <AppIcon name="x" size={16} />
+                        <AppIcon name="close" size={16} />
                     </button>
                 </div>
                 <div className="mt-4 overflow-y-auto">

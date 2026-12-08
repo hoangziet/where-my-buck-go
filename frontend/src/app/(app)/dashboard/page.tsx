@@ -206,7 +206,7 @@ export default function DashboardPage() {
                 <div className="bg-surface border border-border rounded-[16px] p-5 flex flex-col justify-between gap-2">
                     <div className="flex items-center justify-between gap-2">
                         <span className="text-[11px] font-medium uppercase tracking-[0.06em] text-muted">Money In</span>
-                        <AppIcon name="trend-up" size={16} className="text-inflow" />
+                        <AppIcon name="trending-up" size={16} className="text-inflow" />
                     </div>
                     <span className="font-mono text-[26px] lg:text-[28px] font-medium tracking-tight text-inflow tabular-nums">
                         {loading ? "…" : formatVNDSigned(income, "income")}
@@ -227,7 +227,7 @@ export default function DashboardPage() {
                 <div className="bg-surface border border-border rounded-[16px] p-5 flex flex-col justify-between gap-2">
                     <div className="flex items-center justify-between gap-2">
                         <span className="text-[11px] font-medium uppercase tracking-[0.06em] text-muted">Money Out</span>
-                        <AppIcon name="trend-down" size={16} className="text-ink" />
+                        <AppIcon name="trending-down" size={16} className="text-ink" />
                     </div>
                     <span className="font-mono text-[26px] lg:text-[28px] font-medium tracking-tight text-ink tabular-nums">
                         {loading ? "…" : formatVNDSigned(expense, "expense")}
@@ -568,7 +568,7 @@ function PinCard({ pin, onUnpin }: { pin: PinDto; onUnpin: () => void }) {
         <div className="bg-surface border border-border rounded-[16px] p-4 flex flex-col gap-2.5">
             <div className="flex justify-between items-start gap-2">
                 <span className="text-xs font-medium text-ink flex items-center gap-1.5 truncate">
-                    <AppIcon name="bookmark-simple-fill" size={13} className="shrink-0 text-muted" />
+                    <AppIcon name="bookmark" size={13} className="shrink-0 text-muted" />
                     {pin.title}
                 </span>
                 <button
@@ -577,7 +577,7 @@ function PinCard({ pin, onUnpin }: { pin: PinDto; onUnpin: () => void }) {
                     onClick={onUnpin}
                     className="w-7 h-7 shrink-0 rounded-[6px] text-muted border-0 bg-transparent cursor-pointer flex items-center justify-center transition-colors duration-150 hover:bg-bg hover:text-ink"
                 >
-                    <AppIcon name="x" size={14} />
+                    <AppIcon name="close" size={14} />
                 </button>
             </div>
             <div className="flex gap-5 tabular-nums">

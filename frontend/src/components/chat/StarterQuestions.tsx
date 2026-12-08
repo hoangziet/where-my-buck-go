@@ -25,7 +25,7 @@ export function StarterQuestions({ onAsk }: { onAsk: (question: string) => void 
                                 <span className="text-[10px] font-medium uppercase tracking-[0.06em] text-muted">{label}</span>
                                 <span className="truncate">{prompt}</span>
                             </span>
-                            <AppIcon name="arrow-elbow-down-right" size={15} className="shrink-0 text-muted" />
+                            <AppIcon name="arrow-right-bottom" size={15} className="shrink-0 text-muted" />
                         </button>
                     </li>
                 ))}

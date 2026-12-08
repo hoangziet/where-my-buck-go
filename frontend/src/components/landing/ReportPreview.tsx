@@ -29,7 +29,7 @@ export function ReportPreview() {
                 <div className="flex items-center justify-between gap-4">
                     <div className="flex items-center gap-3">
                         <span className="flex size-9 items-center justify-center rounded-[6px] bg-bg border border-border text-ink">
-                            <AppIcon name="database" size={18} />
+                            <AppIcon name="database-outline" size={18} />
                         </span>
                         <div>
                             <p className="m-0 text-sm font-medium">Cashflow Q&amp;A · This week</p>
@@ -38,7 +38,7 @@ export function ReportPreview() {
                     </div>
                     <div className="flex items-center gap-2">
                         <span className="hidden items-center gap-1.5 rounded-[6px] border border-border bg-bg px-2.5 py-1 text-[11px] font-medium text-ink sm:inline-flex">
-                            <AppIcon name="lock-simple" size={12} /> Row-level isolated
+                            <AppIcon name="lock-outline" size={12} /> Row-level isolated
                         </span>
                     </div>
                 </div>
@@ -77,9 +77,9 @@ export function ReportPreview() {
                 className="flex w-full cursor-pointer items-center justify-between gap-4 border-0 border-t border-border bg-bg px-5 py-3.5 text-left text-sm font-medium text-ink transition-colors hover:bg-surface-wash sm:px-6"
             >
                 <span className="flex items-center gap-2">
-                    <AppIcon name="database" size={16} /> Inspect generated SQL
+                    <AppIcon name="database-outline" size={16} /> Inspect generated SQL
                 </span>
-                <AppIcon name="arrow-up-right" size={16} className="text-muted" />
+                <AppIcon name="arrow-top-right" size={16} className="text-muted" />
             </button>
 
             <dialog
@@ -103,7 +103,7 @@ export function ReportPreview() {
                         aria-label="Close query details"
                         className="flex size-9 cursor-pointer items-center justify-center rounded-[6px] border border-border bg-surface text-ink hover:bg-bg"
                     >
-                        <AppIcon name="x" size={16} />
+                        <AppIcon name="close" size={16} />
                     </button>
                 </div>
                 <div className="px-5 py-6 sm:px-7">

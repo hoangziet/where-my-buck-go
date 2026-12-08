@@ -1,17 +1,17 @@
 import { AppIcon } from "@/components/AppIcon";
-import type { PhosphorIconName } from "@/components/ph-icons";
+import type { IconName } from "@/components/icons";
 import { CATEGORY_LABELS, type Category } from "@/lib/api";
 
-const CATEGORY_ICONS: Record<Category, PhosphorIconName> = {
-    food_drink: "fork-knife",
+const CATEGORY_ICONS: Record<Category, IconName> = {
+    food_drink: "silverware-fork-knife",
     transport: "bus",
-    bills: "lightning",
-    shopping: "shopping-bag",
-    entertainment: "film-slate",
-    housing: "house",
-    income: "hand-coins",
-    salary: "briefcase",
-    other: "tag",
+    bills: "flash-outline",
+    shopping: "shopping-outline",
+    entertainment: "movie-open-outline",
+    housing: "home-outline",
+    income: "hand-coin-outline",
+    salary: "briefcase-outline",
+    other: "tag-outline",
 };
 
 export function CategoryIcon({ category, className = "" }: { category: Category; className?: string }) {
