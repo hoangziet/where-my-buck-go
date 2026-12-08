@@ -8,7 +8,6 @@ import { ChatSidebar } from "@/components/ChatSidebar";
 import * as api from "@/lib/api";
 import type { ChatHistoryItem, DashboardSummary, ProposalDto, StoredMessage, TraceEntry, TransactionDto } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
-import { useSalaryAutoLock } from "@/lib/use-salary-auto-lock";
 import { formatVND, formatVNDSigned } from "@/lib/format";
 import { FormattedMessage } from "@/components/chat/FormattedMessage";
 import {
@@ -33,7 +32,6 @@ import {
     type Message,
 } from "@/components/chat/messages";
 import { EvidenceModal } from "@/components/transactions/EvidenceModal";
-import { SalaryPinDialog } from "@/components/transactions/SalaryPinDialog";
 import {
     FlashbackLightbox,
     extractImageAttachment,
@@ -68,9 +66,7 @@ function ChatPageRoute() {
 
 function ChatPageInner({ urlChatId }: { urlChatId?: string }) {
     const router = useRouter();
-    const { salaryUnlocked, salaryPinSet } = useAuth();
-    useSalaryAutoLock();
-    const [salaryRetry, setSalaryRetry] = useState<{ index: number; text: string } | null>(null);
+    const { salaryUnlocked } = useAuth();
 
     const [messages, setMessages] = useState<Message[]>([]);
     const [history, setHistory] = useState<ChatHistoryItem[]>([]);
@@ -340,14 +336,7 @@ function ChatPageInner({ urlChatId }: { urlChatId?: string }) {
                     end: res.end,
                 };
             } else if (res.kind === "intake") {
-                assistant = {
-                    role: "assistant",
-                    kind: "intake",
-                    text: res.message,
-                    proposals: res.proposals,
-                    errors: res.salaryLocked ? res.errors.filter((e) => e.error !== "Salary entries are locked") : res.errors,
-                    salaryLockedText: res.salaryLocked ? text : undefined,
-                };
+                assistant = { role: "assistant", kind: "intake", text: res.message, proposals: res.proposals, errors: res.errors };
                 historyText = [res.message, ...res.proposals.map(draftSummary)].join("\n").slice(0, 2000);
             } else if (res.kind === "change") {
                 assistant = { role: "assistant", kind: "change", text: res.message, proposal: res.proposal };
@@ -772,17 +761,7 @@ function ChatPageInner({ urlChatId }: { urlChatId?: string }) {
                                                     Entry {e.index + 1}: {e.error}
                                                 </p>
                                             ))}
-                                            {m.salaryLockedText && (
-                                                <button
-                                                    type="button"
-                                                    disabled={sending}
-                                                    onClick={() => setSalaryRetry({ index: i, text: m.salaryLockedText! })}
-                                                    className="self-start inline-flex items-center gap-1.5 rounded-[6px] bg-signal text-on-signal border-0 px-3.5 min-h-9 text-sm font-medium cursor-pointer transition-colors hover:bg-signal-hover disabled:opacity-60"
-                                                >
-                                                    <AppIcon name="lock-outline" size={16} />
-                                                    <span>{salaryPinSet ? "Enter salary PIN" : "Create a salary PIN"}</span>
-                                                </button>
-                                            )}
+
                                         </>
                                     )}
                                     {m.kind === "image_intake" && (
@@ -919,25 +898,6 @@ function ChatPageInner({ urlChatId }: { urlChatId?: string }) {
                 />
             )}
 
-            {salaryRetry && (
-                <SalaryPinDialog
-                    mode={salaryPinSet ? "unlock" : "create"}
-                    onClose={() => setSalaryRetry(null)}
-                    onDone={() => {
-                        const { index, text } = salaryRetry;
-                        setSalaryRetry(null);
-                        // Retire the "locked" reply, then send the same entry again now that salary is open.
-                        setMessages((prev) =>
-                            prev.map((m, j) =>
-                                j === index && m.role === "assistant" && m.kind === "intake"
-                                    ? { ...m, salaryLockedText: undefined, text: "Salary unlocked. Sending it again…" }
-                                    : m,
-                            ),
-                        );
-                        void handleSend(text);
-                    }}
-                />
-            )}
             {viewingNoteTx && (
                 <EvidenceModal transaction={viewingNoteTx} onClose={() => setViewingNoteTx(null)} />
             )}

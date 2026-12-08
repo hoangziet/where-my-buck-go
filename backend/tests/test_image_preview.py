@@ -102,3 +102,8 @@ def test_file_magic_not_extension(tmp_path: Path) -> None:
     image.write_bytes(b"\x89PNG\r\n\x1a\n" + b"data")
     _, mime_type = image_data(image)
     assert mime_type == "image/png"
+
+
+def test_salary_photo_is_refused_because_salary_is_manual_only() -> None:
+    with pytest.raises(InvalidImagePreview, match="added by hand"):
+        validate_image_preview({**RECEIPT, "direction": "income", "category": "salary"}, received_at=ANCHOR)

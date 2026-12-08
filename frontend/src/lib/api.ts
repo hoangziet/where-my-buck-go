@@ -363,8 +363,6 @@ export type ChatResponse = { chatId?: string; debugTrace?: TraceEntry[] } & (
       errors: { index: number; error: string }[];
       message: string;
       revisedProposalIds?: string[];
-      /** The message was a salary entry and salary is locked; a PIN unlock lets it through. */
-      salaryLocked?: boolean;
     }
   | { kind: "change"; proposal: ProposalDto; message: string }
   | {

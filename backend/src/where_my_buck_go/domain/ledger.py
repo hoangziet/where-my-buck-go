@@ -23,6 +23,11 @@ CATEGORIES: tuple[Category, ...] = (
 )
 
 
+SALARY_MANUAL_ONLY = (
+    "Salary can only be added by hand. Open Activity, unlock Salary with your PIN, then use Add entry."
+)
+
+
 class InvalidProposal(ValueError):
     """A preview cannot be created or confirmed with these details."""
 

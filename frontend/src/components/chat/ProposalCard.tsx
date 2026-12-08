@@ -165,7 +165,7 @@ export function ProposalCard({
                                 onChange={(e) => setCategory(e.target.value as Category)}
                                 className={DRAFT_INPUT}
                             >
-                                {Object.entries(CATEGORY_LABELS).filter(([value]) => value !== "salary" || salaryUnlocked).map(([value, label]) => (
+                                {Object.entries(CATEGORY_LABELS).filter(([value]) => value !== "salary").map(([value, label]) => (
                                     <option key={value} value={value}>{label}</option>
                                 ))}
                             </select>

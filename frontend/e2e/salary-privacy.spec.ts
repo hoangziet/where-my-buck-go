@@ -179,54 +179,28 @@ test("salary locks again when the browser tab is hidden", async ({ page }) => {
     expect(state.unlockedUntil).toBeNull();
 });
 
-test("logging salary in chat asks for the PIN, then sends the entry again", async ({ page }) => {
-    const state = await mockSalaryApi(page);
+test("chat refuses salary and points to manual entry", async ({ page }) => {
+    await mockSalaryApi(page);
     await page.route("**/api/chats", (route) =>
         route.fulfill({ contentType: "application/json", body: JSON.stringify({ items: [] }) }),
     );
     await page.route("**/api/reports/**", (route) => route.fulfill({ status: 404, body: "{}" }));
-    const sent: string[] = [];
-    await page.route("**/api/chat/messages", async (route) => {
-        sent.push(route.request().postDataJSON().text);
-        const body = state.unlockedUntil
-            ? {
-                  kind: "intake",
-                  message: "Draft ready for review.",
-                  errors: [],
-                  proposals: [{
-                      id: "draft-salary", version: 1, state: "draft", operation: "create", canConfirm: true,
-                      amount: "10000000", currency: "VND", direction: "income", category: "salary",
-                      description: "Salary", occurredDate: "2026-12-08", occurredTime: "09:00", evidenceIds: [],
-                  }],
-              }
-            : {
-                  kind: "intake",
-                  message: "Salary entries are locked. Enter your salary PIN to log this one.",
-                  proposals: [],
-                  errors: [{ index: 0, error: "Salary entries are locked" }],
-                  salaryLocked: true,
-              };
-        await route.fulfill({ contentType: "application/json", body: JSON.stringify(body) });
-    });
+    const manualOnly = "Salary can only be added by hand. Open Activity, unlock Salary with your PIN, then use Add entry.";
+    await page.route("**/api/chat/messages", (route) =>
+        route.fulfill({
+            contentType: "application/json",
+            body: JSON.stringify({
+                kind: "intake",
+                message: manualOnly,
+                proposals: [],
+                errors: [{ index: 0, error: manualOnly }],
+            }),
+        }),
+    );
 
     await page.goto("/chat");
     await page.getByRole("textbox", { name: "Message" }).fill("nhận lương 10tr");
     await page.getByRole("button", { name: "Send" }).click();
-    await expect(page.getByText("Enter your salary PIN to log this one.")).toBeVisible();
-    await expect(page.getByText("Entry 1: Salary entries are locked")).toHaveCount(0);
-
-    await page.getByRole("button", { name: "Create a salary PIN" }).click();
-    const dialog = page.getByRole("dialog", { name: "Create a salary PIN" });
-    await dialog.getByLabel("New PIN", { exact: true }).fill("246810");
-    await dialog.getByLabel("Repeat new PIN").fill("246810");
-    await dialog.getByRole("button", { name: "Save PIN and unlock" }).click();
-
-    await expect(page.getByText("Draft ready for review.")).toBeVisible();
-    expect(sent).toEqual(["nhận lương 10tr", "nhận lương 10tr"]);
-    await expect(page.getByRole("button", { name: "Create a salary PIN" })).toHaveCount(0);
-
-    const lockResponse = page.waitForResponse((res) => res.url().includes("/api/salary/lock"));
-    await page.getByRole("link", { name: "Activity" }).first().click();
-    await lockResponse;
-    expect(state.unlockedUntil).toBeNull();
+    await expect(page.getByText(manualOnly).first()).toBeVisible();
+    await expect(page.getByRole("button", { name: /salary PIN/ })).toHaveCount(0);
 });

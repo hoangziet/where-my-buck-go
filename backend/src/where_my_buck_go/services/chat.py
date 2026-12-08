@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy.exc import SQLAlchemyError
 
-from where_my_buck_go.domain.ledger import CATEGORIES, InvalidProposal, ProposalRecord
+from where_my_buck_go.domain.ledger import CATEGORIES, SALARY_MANUAL_ONLY, InvalidProposal, ProposalRecord
 from where_my_buck_go.domain.money import InvalidMoney
 from where_my_buck_go.domain.transaction_time import (
     LOCAL_ZONE,
@@ -302,7 +302,6 @@ class ChatService:
         now: datetime,
         client_zone: ZoneInfo = LOCAL_ZONE,
     ) -> LedgerResult:
-        salary_enabled = _salary_enabled(self.ledger, owner)
         local_now = now.astimezone(client_zone)
         local_date = local_now.date().isoformat()
         ref_stamp = local_now.strftime("%Y-%m-%d %H:%M (%A)")
@@ -342,9 +341,10 @@ class ChatService:
             try:
                 if not _valid_item_dict(item):
                     raise InvalidProposal("Missing or unexpected transaction fields")
-                if not salary_enabled and item.get("category") == "salary":
+                if item.get("category") == "salary":
+                    # Salary never comes in through chat, locked or not; it is entered by hand.
                     blocked_salary = True
-                    errors.append({"index": index, "error": "Salary entries are locked"})
+                    errors.append({"index": index, "error": SALARY_MANUAL_ONLY})
                     continue
                 payload = _normalize_item_payload(item, local_date, text, 0)
                 preview = self.ledger.create_in_transaction(tx, owner, payload, now, written, zone=client_zone)
@@ -354,7 +354,7 @@ class ChatService:
 
         raw_reply = parsed.get("replyMessage")
         if blocked_salary and not proposals:
-            message = "Salary entries are locked. Enter your salary PIN to log this one."
+            message = SALARY_MANUAL_ONLY
         elif proposals:
             message = (
                 raw_reply.strip()
@@ -369,10 +369,7 @@ class ChatService:
             f"Prepared {len(proposals)} draft(s); {len(errors)} item(s) need attention.",
             data={"draftCount": len(proposals), "errorCount": len(errors)},
         )
-        body: dict[str, object] = {"kind": "intake", "proposals": proposals, "errors": errors, "message": message}
-        if blocked_salary:
-            body["salaryLocked"] = True
-        return LedgerResult(body, 200)
+        return LedgerResult({"kind": "intake", "proposals": proposals, "errors": errors, "message": message}, 200)
 
     @staticmethod
     def _pending_drafts(tx: LedgerSession, owner: str, identifiers: list[str]) -> list[ProposalRecord]:
@@ -403,7 +400,6 @@ class ChatService:
         context: str,
         client_zone: ZoneInfo = LOCAL_ZONE,
     ) -> LedgerResult:
-        salary_enabled = _salary_enabled(self.ledger, owner)
         local_now = now.astimezone(client_zone)
         local_date = local_now.date().isoformat()
         ref_stamp = local_now.strftime("%Y-%m-%d %H:%M (%A)")
@@ -428,13 +424,12 @@ class ChatService:
                     data={"proposalId": target.id, "fields": fields})
         if not set(_ITEM_REQUIRED) <= set(fields) or not set(fields) <= _ALLOWED_ITEM_KEYS:
             raise InvalidProposal("Missing or unexpected draft fields")
-        if not salary_enabled and fields.get("category") == "salary":
+        if fields.get("category") == "salary":
             return LedgerResult({
                 "kind": "intake",
                 "proposals": [],
-                "errors": [{"index": 0, "error": "Salary entries are locked"}],
-                "message": "Salary entries are locked. Enter your salary PIN to log this one.",
-                "salaryLocked": True,
+                "errors": [{"index": 0, "error": SALARY_MANUAL_ONLY}],
+                "message": SALARY_MANUAL_ONLY,
             }, 200)
 
         payload = _normalize_item_payload(fields, local_date, text, target.version)
@@ -591,8 +586,8 @@ class ChatService:
             )
             if not _valid_item_dict(edited):
                 raise InvalidProposal("Missing or unexpected edit fields")
-            if not _salary_enabled(self.ledger, owner) and edited.get("category") == "salary":
-                raise InvalidProposal("Unlock salary entries with your salary PIN before creating or viewing them")
+            if edited.get("category") == "salary":
+                raise InvalidProposal(SALARY_MANUAL_ONLY)
             normalized = _normalize_item_payload(edited, str(current["occurredDate"]), text, target.version)
             if normalized["occurredTime"] is None:
                 normalized["occurredTime"] = current["occurredTime"]

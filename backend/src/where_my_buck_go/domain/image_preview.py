@@ -6,7 +6,7 @@ from datetime import datetime
 from typing import Literal
 from zoneinfo import ZoneInfo
 
-from where_my_buck_go.domain.ledger import CATEGORIES, Category, Direction
+from where_my_buck_go.domain.ledger import CATEGORIES, SALARY_MANUAL_ONLY, Category, Direction
 from where_my_buck_go.domain.money import InvalidMoney, Money
 from where_my_buck_go.domain.transaction_time import (
     LOCAL_ZONE,
@@ -73,8 +73,9 @@ def validate_image_preview(
     if raw_category not in CATEGORIES:
         raise InvalidImagePreview("Category must be one of " + ", ".join(CATEGORIES))
     category: Category = raw_category
-    if category == "salary" and direction != "income":
-        direction = "income"
+    if category == "salary":
+        # Salary never comes in through AI intake; the owner types it in by hand.
+        raise InvalidImagePreview(SALARY_MANUAL_ONLY)
 
     raw_amount = args.get("amount")
     money: Money | None = None

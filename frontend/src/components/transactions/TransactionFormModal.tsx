@@ -102,7 +102,12 @@ export function TransactionFormModal({
                     Category
                     <select
                         value={category}
-                        onChange={(e) => setCategory(e.target.value as Category)}
+                        onChange={(e) => {
+                            const next = e.target.value as Category;
+                            setCategory(next);
+                            // Salary is always money in; don't let the form submit something the server rejects.
+                            if (next === "salary") setDirection("income");
+                        }}
                         className="text-sm font-normal normal-case tracking-normal text-ink border border-border-input rounded-[10px] px-3.5 min-h-11 bg-surface outline-none transition-colors duration-150 focus:border-ink"
                     >
                         {Object.entries(CATEGORY_LABELS).filter(([value]) => value !== "salary" || salaryUnlocked).map(([value, label]) => (

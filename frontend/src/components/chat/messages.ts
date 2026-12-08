@@ -11,15 +11,7 @@ export type AssistantMessage = (
           start?: string;
           end?: string;
       }
-    | {
-          role: "assistant";
-          kind: "intake";
-          text: string;
-          proposals: ProposalDto[];
-          errors: { index: number; error: string }[];
-          /** Set when salary was locked; holds the user's text so it can be sent again after the PIN. */
-          salaryLockedText?: string;
-      }
+    | { role: "assistant"; kind: "intake"; text: string; proposals: ProposalDto[]; errors: { index: number; error: string }[] }
     | {
           role: "assistant";
           kind: "needs_selection";
