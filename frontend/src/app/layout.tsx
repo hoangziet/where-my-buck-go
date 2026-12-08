@@ -33,7 +33,13 @@ export const metadata: Metadata = {
         statusBarStyle: "default",
         title: "Where My Buck Go",
     },
+    // Declaring `icons` replaces Next's automatic app/icon.svg link, so list the tab icons explicitly.
     icons: {
+        icon: [
+            { url: "/icon.svg", type: "image/svg+xml" },
+            { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
+        ],
+        shortcut: "/icon-192.png",
         apple: [
             {
                 url: "/apple-touch-icon.png",
