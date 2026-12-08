@@ -1,30 +1,34 @@
 @import "tailwindcss";
 
 :root {
-  --color-bg: #F4F2F0;
+  --color-bg: #F7F7F5;
   --color-surface: #FFFFFF;
-  --color-surface-wash: #EBE9E5;
-  --color-obsidian: #1A1919;
-  --color-ink: #0C0A08;
-  --color-ink-2: #242220;
-  --color-ink-3: #4E4C4A;
-  --color-muted: #6D6C6B;
-  --color-smoke: #D3D3D3;
+  --color-surface-wash: #EEEFEC;
+  --color-obsidian: #1F2937;
+  --color-ink: #111827;
+  --color-ink-2: #1F2937;
+  --color-ink-3: #4B5563;
+  --color-muted: #6B7280;
+  --color-smoke: #D1D5DB;
   --color-border: #E5E7EB;
-  --color-border-input: #D6D5D1;
-  --color-border-row: #ECEBE8;
+  --color-border-input: #D1D5DB;
+  --color-border-row: #EEF0EE;
   --color-border-nav: #E5E7EB;
-  --color-signal: #E4F222;
-  --color-signal-hover: #D5E314;
-  --color-inflow: #15803D;
-  --color-inflow-bg: #ECFDF3;
-  --color-accent: #0C0A08;
-  --color-accent-strong: #1A1919;
-  --color-accent-soft-bg: #EFECE8;
-  --color-accent-soft-border: #D3D3D3;
-  --color-chart-light: #D3D3D3;
-  --color-danger: #B42318;
-  --color-danger-bg: #FEF3F2;
+  --color-signal: #0F766E;
+  --color-signal-hover: #115E59;
+  /* Text on a signal background, and the accent for dark sections. */
+  --color-on-signal: #FFFFFF;
+  --color-signal-bright: #2DD4BF;
+  --color-signal-soft: #CCFBF1;
+  --color-inflow: #059669;
+  --color-inflow-bg: #ECFDF5;
+  --color-accent: #111827;
+  --color-accent-strong: #1F2937;
+  --color-accent-soft-bg: #EEF0EE;
+  --color-accent-soft-border: #D1D5DB;
+  --color-chart-light: #D1D5DB;
+  --color-danger: #DC2626;
+  --color-danger-bg: #FEF2F2;
 }
 
 @theme inline {
@@ -43,6 +47,9 @@
   --color-border-nav: var(--color-border-nav);
   --color-signal: var(--color-signal);
   --color-signal-hover: var(--color-signal-hover);
+  --color-on-signal: var(--color-on-signal);
+  --color-signal-bright: var(--color-signal-bright);
+  --color-signal-soft: var(--color-signal-soft);
   --color-inflow: var(--color-inflow);
   --color-inflow-bg: var(--color-inflow-bg);
   --color-accent: var(--color-accent);
@@ -114,7 +121,7 @@ html:has(.report-query-dialog[open]) {
 }
 
 .report-query-dialog::backdrop {
-  background: rgb(12 10 8 / 62%);
+  background: rgb(17 24 39 / 62%);
   backdrop-filter: blur(4px);
 }
 

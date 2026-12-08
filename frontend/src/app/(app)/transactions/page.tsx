@@ -460,7 +460,7 @@ function TransactionsPageInner() {
                         type="button"
                         aria-label="Add entry"
                         onClick={() => setAdding(true)}
-                        className="flex items-center gap-1.5 bg-signal text-ink border-0 rounded-[6px] px-4 min-h-10 text-sm font-medium cursor-pointer transition-colors duration-150 hover:bg-signal-hover"
+                        className="flex items-center gap-1.5 bg-signal text-on-signal border-0 rounded-[6px] px-4 min-h-10 text-sm font-medium cursor-pointer transition-colors duration-150 hover:bg-signal-hover"
                     >
                         <AppIcon name="plus" size={16} />
                         <span>Add entry</span>
@@ -554,7 +554,7 @@ function TransactionsPageInner() {
                                 onClick={() => setViewMode(mode)}
                                 className={`inline-flex items-center gap-1.5 rounded-[4px] px-3 min-h-8 text-xs font-medium border-0 cursor-pointer transition-colors ${
                                     viewMode === mode
-                                        ? "bg-signal text-ink"
+                                        ? "bg-signal text-on-signal"
                                         : "bg-transparent text-muted hover:text-ink"
                                 }`}
                             >
@@ -749,7 +749,7 @@ function TransactionsPageInner() {
                                                         className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.03]"
                                                         loading="lazy"
                                                     />
-                                                    <span className="absolute top-3 left-3 inline-flex items-center gap-1 rounded-[6px] bg-ink/85 px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.06em] text-signal">
+                                                    <span className="absolute top-3 left-3 inline-flex items-center gap-1 rounded-[6px] bg-ink/85 px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.06em] text-signal-bright">
                                                         <AppIcon
                                                             name={item.imageKind === "moment" ? "images" : "receipt"}
                                                             size={11}
@@ -1110,7 +1110,7 @@ function TransactionsPageInner() {
                         type="button"
                         onClick={handleUndo}
                         disabled={undoing || Boolean(pendingChange)}
-                        className="font-medium bg-signal text-ink border-0 rounded-[6px] px-3.5 min-h-8 cursor-pointer transition-colors duration-150 hover:bg-signal-hover disabled:opacity-60"
+                        className="font-medium bg-signal text-on-signal border-0 rounded-[6px] px-3.5 min-h-8 cursor-pointer transition-colors duration-150 hover:bg-signal-hover disabled:opacity-60"
                     >
                         {undoing ? "…" : "Undo"}
                     </button>

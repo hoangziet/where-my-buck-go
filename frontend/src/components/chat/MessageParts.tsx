@@ -167,7 +167,7 @@ export function ReferencedTransactionsGrid({
                                         className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.02]"
                                         loading="lazy"
                                     />
-                                    <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 rounded-[6px] bg-ink/85 px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.06em] text-signal">
+                                    <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 rounded-[6px] bg-ink/85 px-2 py-0.5 text-[10px] font-medium uppercase tracking-[0.06em] text-signal-bright">
                                         <AppIcon name={img.imageKind === "moment" ? "images" : "receipt"} size={11} />
                                         {img.imageKind === "moment" ? "Moment" : "Receipt"}
                                     </span>

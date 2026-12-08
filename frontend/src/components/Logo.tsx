@@ -1,7 +1,7 @@
 export function LogoMark({ size = 30 }: { size?: number }) {
     return (
         <span
-            className="inline-flex items-center justify-center rounded-[6px] bg-ink border border-ink shrink-0"
+            className="inline-flex items-center justify-center rounded-[6px] bg-signal border border-signal shrink-0"
             style={{ width: size, height: size }}
         >
             <svg
@@ -10,7 +10,7 @@ export function LogoMark({ size = 30 }: { size?: number }) {
                 height={size * 0.56}
                 viewBox="0 0 24 24"
                 fill="none"
-                stroke="#E4F222"
+                stroke="#FFFFFF"
                 strokeWidth="2.2"
                 strokeLinecap="round"
                 strokeLinejoin="round"

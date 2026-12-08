@@ -98,7 +98,7 @@ export function TransactionChangePreview({
                         className={`font-medium text-sm border-0 rounded-[6px] px-4 min-h-10 cursor-pointer disabled:opacity-50 ${
                             action === "delete"
                                 ? "bg-danger text-white hover:opacity-90"
-                                : "bg-signal text-ink hover:bg-signal-hover"
+                                : "bg-signal text-on-signal hover:bg-signal-hover"
                         }`}
                     >
                         {busy ? "Saving…" : label.confirm}

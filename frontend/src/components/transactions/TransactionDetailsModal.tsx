@@ -61,7 +61,7 @@ export function TransactionDetailsModal({ transaction, onClose, onEdit, onViewEv
                     <button
                         type="button"
                         onClick={onEdit}
-                        className="rounded-[6px] bg-signal px-4 py-2.5 text-sm font-medium text-ink border-0 cursor-pointer transition-colors hover:bg-signal-hover"
+                        className="rounded-[6px] bg-signal px-4 py-2.5 text-sm font-medium text-on-signal border-0 cursor-pointer transition-colors hover:bg-signal-hover"
                     >
                         Edit entry
                     </button>

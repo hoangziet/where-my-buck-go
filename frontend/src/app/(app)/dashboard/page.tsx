@@ -17,15 +17,15 @@ import { useAuth } from "@/lib/auth-context";
 import { formatNumber, formatVND, formatVNDSigned, formatVNDUnsigned } from "@/lib/format";
 
 const CATEGORY_SHADES: Record<Category, string> = {
-    housing: "#0C0A08",
-    food_drink: "#242220",
-    bills: "#3D3B38",
-    shopping: "#575450",
-    transport: "#706D69",
-    entertainment: "#8C8984",
-    income: "#15803D",
-    salary: "#166534",
-    other: "#B5B2AC",
+    housing: "#134E4A",
+    food_drink: "#115E59",
+    bills: "#0F766E",
+    shopping: "#0D9488",
+    transport: "#14B8A6",
+    entertainment: "#5EEAD4",
+    income: "#059669",
+    salary: "#047857",
+    other: "#9CA3AF",
 };
 
 function deltaLabel(current: number, previous: number, period: DashboardPeriod): { text: string; tone: "good" | "warn" | "neutral"; isPositiveChange?: boolean } {
@@ -162,7 +162,7 @@ export default function DashboardPage() {
                     <PeriodFilter period={period} onChange={changePeriod} />
                     <Link
                         href="/chat"
-                        className="inline-flex items-center gap-1.5 rounded-[6px] bg-signal px-3.5 min-h-10 text-sm font-medium text-ink no-underline transition-colors hover:bg-signal-hover"
+                        className="inline-flex items-center gap-1.5 rounded-[6px] bg-signal px-3.5 min-h-10 text-sm font-medium text-on-signal no-underline transition-colors hover:bg-signal-hover"
                     >
                         <AppIcon name="plus" size={15} />
                         <span>Quick log</span>
@@ -181,7 +181,7 @@ export default function DashboardPage() {
                     </div>
                     <span
                         className={`font-mono text-[26px] lg:text-[28px] font-medium tracking-tight tabular-nums ${
-                            loading ? "text-white" : netCashflow > 0 ? "text-signal" : netCashflow < 0 ? "text-[#FCA5A5]" : "text-white"
+                            loading ? "text-white" : netCashflow > 0 ? "text-signal-bright" : netCashflow < 0 ? "text-[#FCA5A5]" : "text-white"
                         }`}
                     >
                         {loading ? "…" : formatVND(netCashflow)}

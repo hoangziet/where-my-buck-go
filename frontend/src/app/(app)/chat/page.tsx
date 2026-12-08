@@ -679,7 +679,7 @@ function ChatPageInner({ urlChatId }: { urlChatId?: string }) {
                                                         type="button"
                                                         disabled={sending}
                                                         onClick={() => void handleSend("Show details")}
-                                                        className="inline-flex items-center gap-1.5 rounded-[6px] bg-signal px-3 py-1.5 text-xs font-medium text-ink border-0 cursor-pointer transition-colors hover:bg-signal-hover disabled:opacity-50"
+                                                        className="inline-flex items-center gap-1.5 rounded-[6px] bg-signal px-3 py-1.5 text-xs font-medium text-on-signal border-0 cursor-pointer transition-colors hover:bg-signal-hover disabled:opacity-50"
                                                     >
                                                         <span>Show details</span>
                                                         <AppIcon name="arrow-right" size={13} />
@@ -878,7 +878,7 @@ function ChatPageInner({ urlChatId }: { urlChatId?: string }) {
                                     type="submit"
                                     aria-label="Send"
                                     disabled={sending || (!input.trim() && !pendingImage)}
-                                    className="w-9 h-9 rounded-[6px] border-0 bg-signal text-ink flex items-center justify-center cursor-pointer transition-colors duration-150 hover:bg-signal-hover disabled:opacity-40"
+                                    className="w-9 h-9 rounded-[6px] border-0 bg-signal text-on-signal flex items-center justify-center cursor-pointer transition-colors duration-150 hover:bg-signal-hover disabled:opacity-40"
                                 >
                                     <AppIcon name="arrow-up" size={18} />
                                 </button>

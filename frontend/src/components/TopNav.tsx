@@ -41,7 +41,7 @@ export function TopNav() {
                                     aria-current={active ? "page" : undefined}
                                     className={`flex h-9 items-center gap-2 rounded-[6px] px-3 no-underline text-sm transition-colors duration-150 ${
                                         active
-                                            ? "bg-signal text-ink font-medium"
+                                            ? "bg-signal text-on-signal font-medium"
                                             : "text-muted font-normal hover:bg-bg hover:text-ink"
                                     }`}
                                 >
@@ -62,7 +62,7 @@ export function TopNav() {
                             aria-label="Settings"
                             aria-current={pathname === "/settings" ? "page" : undefined}
                             className={`w-9 h-9 rounded-[6px] no-underline flex items-center justify-center transition-colors duration-150 hover:bg-bg hover:text-ink ${
-                                pathname === "/settings" ? "bg-signal text-ink" : "text-muted"
+                                pathname === "/settings" ? "bg-signal text-on-signal" : "text-muted"
                             }`}
                         >
                             <AppIcon name={pathname === "/settings" ? "gear-six-fill" : "gear-six"} size={17} />
@@ -94,7 +94,7 @@ export function TopNav() {
                                 active ? "text-ink font-medium" : "text-muted font-normal"
                             }`}
                         >
-                            <span className={`flex items-center justify-center rounded-[6px] px-2.5 py-0.5 ${active ? "bg-signal text-ink" : ""}`}>
+                            <span className={`flex items-center justify-center rounded-[6px] px-2.5 py-0.5 ${active ? "bg-signal text-on-signal" : ""}`}>
                                 <AppIcon name={active ? item.activeIcon : item.icon} size={19} />
                             </span>
                             <span>{item.label}</span>

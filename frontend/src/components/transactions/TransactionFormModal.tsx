@@ -148,7 +148,7 @@ export function TransactionFormModal({
                     <button
                         type="submit"
                         disabled={saving}
-                        className="font-medium text-sm bg-signal text-ink border-0 rounded-[6px] px-4 min-h-10 cursor-pointer transition-colors duration-150 hover:bg-signal-hover disabled:opacity-50"
+                        className="font-medium text-sm bg-signal text-on-signal border-0 rounded-[6px] px-4 min-h-10 cursor-pointer transition-colors duration-150 hover:bg-signal-hover disabled:opacity-50"
                     >
                         {saving ? savingLabel : submitLabel}
                     </button>

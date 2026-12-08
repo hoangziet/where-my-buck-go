@@ -4,11 +4,11 @@ export default function manifest(): MetadataRoute.Manifest {
     return {
         name: "Where My Buck Go",
         short_name: "WMBG",
-        description: "Personal cashflow and moments — log money in and out by chatting, snapping photos, and asking clear questions.",
+        description: "A personal finance ledger you update by chatting. Log money in and out, attach photos, and ask questions about your spending.",
         start_url: "/",
         display: "standalone",
-        background_color: "#F4F2F0",
-        theme_color: "#0C0A08",
+        background_color: "#F7F7F5",
+        theme_color: "#0F766E",
         icons: [
             {
                 src: "/icon-192.png",

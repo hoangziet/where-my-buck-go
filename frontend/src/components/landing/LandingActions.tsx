@@ -17,7 +17,7 @@ export function LandingActions({ placement, onNavigate }: Props) {
             <Link
                 href="/chat"
                 onClick={onNavigate}
-                className="rounded-[6px] bg-signal px-4 py-2 text-sm font-medium text-ink no-underline transition-colors hover:bg-signal-hover"
+                className="rounded-[6px] bg-signal px-4 py-2 text-sm font-medium text-on-signal no-underline transition-colors hover:bg-signal-hover"
             >
                 Open app
             </Link>
@@ -29,7 +29,7 @@ export function LandingActions({ placement, onNavigate }: Props) {
                 <Link
                     href="/chat"
                     onClick={onNavigate}
-                    className="rounded-[6px] bg-signal px-4 py-2 text-sm font-medium text-ink no-underline transition-colors hover:bg-signal-hover"
+                    className="rounded-[6px] bg-signal px-4 py-2 text-sm font-medium text-on-signal no-underline transition-colors hover:bg-signal-hover"
                 >
                     Get started
                 </Link>
@@ -40,7 +40,7 @@ export function LandingActions({ placement, onNavigate }: Props) {
     return (
         <Link
             href="/chat"
-            className={`inline-flex items-center justify-center rounded-[6px] bg-signal font-medium text-ink no-underline transition-colors hover:bg-signal-hover ${
+            className={`inline-flex items-center justify-center rounded-[6px] bg-signal font-medium text-on-signal no-underline transition-colors hover:bg-signal-hover ${
                 placement === "hero" ? "px-6 py-3.5 text-[15px]" : "px-7 py-3.5 text-base"
             }`}
         >

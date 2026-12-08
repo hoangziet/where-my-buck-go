@@ -204,7 +204,7 @@ export function ProposalCard({
                                 <button
                                     type="button"
                                     onClick={editable ? confirm : () => onConfirm(null)}
-                                    className="inline-flex items-center gap-1.5 font-medium text-sm bg-signal text-ink border-0 rounded-[6px] px-4 min-h-9 cursor-pointer transition-colors duration-150 hover:bg-signal-hover"
+                                    className="inline-flex items-center gap-1.5 font-medium text-sm bg-signal text-on-signal border-0 rounded-[6px] px-4 min-h-9 cursor-pointer transition-colors duration-150 hover:bg-signal-hover"
                                 >
                                     <AppIcon name="check" size={15} />
                                     <span>{state === "error" ? "Retry" : dirty ? "Save & confirm" : "Confirm"}</span>

@@ -69,7 +69,7 @@ export function FlashbackLightbox({
                 onClick={(e) => e.stopPropagation()}
             >
                 <div className="flex items-center gap-2">
-                    <span className="inline-flex items-center gap-1.5 rounded-[6px] border border-white/15 bg-obsidian px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.06em] text-signal">
+                    <span className="inline-flex items-center gap-1.5 rounded-[6px] border border-white/15 bg-obsidian px-2.5 py-1 text-[11px] font-medium uppercase tracking-[0.06em] text-signal-bright">
                         <AppIcon name={imageKind === "moment" ? "images" : "receipt"} size={13} />
                         {imageKind === "moment" ? "Moment" : "Receipt"}
                     </span>
@@ -134,7 +134,7 @@ export function FlashbackLightbox({
                         {CATEGORY_LABELS[transaction.category]} · {transaction.occurredDate} · {transaction.occurredTime}
                     </span>
                 </div>
-                <span className={`font-mono text-lg font-medium tabular-nums ${isIncome ? "text-signal" : "text-white"}`}>
+                <span className={`font-mono text-lg font-medium tabular-nums ${isIncome ? "text-signal-bright" : "text-white"}`}>
                     {formattedAmount}
                 </span>
             </footer>

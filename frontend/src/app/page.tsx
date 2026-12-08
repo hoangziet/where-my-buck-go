@@ -127,7 +127,7 @@ export default function LandingPage() {
             <section aria-labelledby="telegram-title" className="bg-ink text-[#F4F2F0]">
                 <div className="mx-auto grid max-w-[1200px] gap-10 px-5 py-20 sm:px-8 lg:grid-cols-[1fr_0.9fr] lg:items-center lg:gap-16 lg:py-24">
                     <div className="flex flex-col items-start gap-5">
-                        <span className="inline-flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.08em] text-signal">
+                        <span className="inline-flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.08em] text-signal-bright">
                             <AppIcon name="telegram-logo" size={14} /> Personal Telegram bot
                         </span>
                         <h2 id="telegram-title" className="m-0 max-w-[600px] text-[34px] sm:text-[40px] font-normal leading-[1.08] tracking-tight">
@@ -136,7 +136,7 @@ export default function LandingPage() {
                         <p className="m-0 max-w-[540px] text-base leading-7 text-[#A8A6A3]">
                             Pair your own BotFather bot in Settings, then send messages, receipts, or photos from your phone. Each one waits as a draft until you confirm it.
                         </p>
-                        <a href="#start" className="rounded-[6px] bg-signal px-5 py-3 text-sm font-medium text-ink no-underline transition-colors hover:bg-signal-hover">
+                        <a href="#start" className="rounded-[6px] bg-signal px-5 py-3 text-sm font-medium text-on-signal no-underline transition-colors hover:bg-signal-hover">
                             Get started
                         </a>
                     </div>
@@ -147,7 +147,7 @@ export default function LandingPage() {
                             ["03", "Send notes or photos", "Confirm in Telegram, or open the web app to review the entry next to its photo."],
                         ].map(([number, title, body]) => (
                             <li key={number} className="flex gap-4 rounded-[16px] border border-white/12 bg-obsidian p-5">
-                                <span className="font-mono text-xs text-signal">{number}</span>
+                                <span className="font-mono text-xs text-signal-bright">{number}</span>
                                 <div className="flex flex-col gap-1">
                                     <h3 className="m-0 text-base font-medium text-white">{title}</h3>
                                     <p className="m-0 text-sm leading-6 text-[#A8A6A3]">{body}</p>
@@ -177,14 +177,14 @@ export default function LandingPage() {
             <section id="answers" className="scroll-mt-20 bg-ink text-[#F4F2F0]">
                 <div className="mx-auto max-w-[1200px] px-5 sm:px-8 py-20 lg:py-24 grid items-center gap-12" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 420px), 1fr))" }}>
                     <div className="flex flex-col gap-4">
-                        <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-signal">Questions</span>
+                        <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-signal-bright">Questions</span>
                         <h2 className="m-0 text-[36px] sm:text-[42px] font-normal leading-[1.06] tracking-tight">
                             Short answers, with the SQL behind them.
                         </h2>
                         <p className="m-0 text-base leading-7 text-[#A8A6A3]">
                             Ask how much you spent or earned over any period. You get the total first, and you can open the matching entries, the photos, and the read-only SQL query that produced the answer.
                         </p>
-                        <p className="m-0 border-l-2 border-signal pl-4 text-sm leading-6 text-[#D3D3D3]">
+                        <p className="m-0 border-l-2 border-signal-bright pl-4 text-sm leading-6 text-[#D3D3D3]">
                             Queries run in a read-only transaction under PostgreSQL row-level security, so a question can only read your own entries and cannot change them.
                         </p>
                     </div>

@@ -119,7 +119,7 @@ function LoginForm() {
                         <button
                             type="submit"
                             disabled={submitting}
-                            className="font-medium text-sm bg-signal text-ink border-0 rounded-[6px] px-4 min-h-11 cursor-pointer transition-colors duration-150 hover:bg-signal-hover disabled:opacity-60"
+                            className="font-medium text-sm bg-signal text-on-signal border-0 rounded-[6px] px-4 min-h-11 cursor-pointer transition-colors duration-150 hover:bg-signal-hover disabled:opacity-60"
                         >
                             {submitting ? "Signing in…" : "Sign in"}
                         </button>
