@@ -5,22 +5,28 @@ import * as api from "@/lib/api";
 
 interface AuthState {
   username: string | null;
-  salaryModeEnabled: boolean;
+  /** True while the salary PIN unlock window is open. */
+  salaryUnlocked: boolean;
+  salaryPinSet: boolean;
+  salaryUnlockedUntil: string | null;
   loading: boolean;
   sessionExpired: boolean;
   login: (username: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   invalidate: () => void;
-  setSalaryModeEnabled: (enabled: boolean) => Promise<void>;
+  setSalaryPin: (pin: string, currentPin?: string) => Promise<void>;
+  unlockSalary: (pin: string) => Promise<void>;
+  lockSalary: () => Promise<void>;
 }
 
 const SESSION_CHECK_RETRY_DELAYS_MS = [500, 1500, 3000];
+const LOCKED: api.SalaryLockStatus = { salaryPinSet: false, salaryUnlockedUntil: null };
 
 const AuthContext = createContext<AuthState | null>(null);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [username, setUsername] = useState<string | null>(null);
-  const [salaryModeEnabled, setSalaryModeEnabledState] = useState(false);
+  const [salary, setSalary] = useState<api.SalaryLockStatus>(LOCKED);
   const [loading, setLoading] = useState(true);
   const [sessionExpired, setSessionExpired] = useState(false);
 
@@ -34,7 +40,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           const res = await api.me();
           if (!cancelled) {
             setUsername(res.username);
-            setSalaryModeEnabledState(res.salaryModeEnabled);
+            setSalary(salaryStatus(res));
           }
           return;
         } catch (err) {
@@ -42,7 +48,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           if (unauthorized || attempt >= SESSION_CHECK_RETRY_DELAYS_MS.length) {
             if (!cancelled) {
               setUsername(null);
-              setSalaryModeEnabledState(false);
+              setSalary(LOCKED);
             }
             return;
           }
@@ -63,40 +69,67 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     api.setSessionExpiredHandler(() => {
       setSessionExpired(true);
       setUsername(null);
-      setSalaryModeEnabledState(false);
+      setSalary(LOCKED);
     });
     return () => api.setSessionExpiredHandler(null);
   }, []);
 
+  // The server closes the unlock window on its own; mirror that so salary entries disappear on time.
+  const unlockedUntil = salary.salaryUnlockedUntil;
+  useEffect(() => {
+    if (!unlockedUntil) return;
+    const remaining = new Date(unlockedUntil).getTime() - Date.now();
+    const timer = setTimeout(() => {
+      setSalary((current) => ({ ...current, salaryUnlockedUntil: null }));
+    }, Math.max(remaining, 0));
+    return () => clearTimeout(timer);
+  }, [unlockedUntil]);
+
   const login = useCallback(async (user: string, password: string) => {
     const res = await api.login(user, password);
     setUsername(res.username);
-    const currentUser = await api.me();
-    setSalaryModeEnabledState(currentUser.salaryModeEnabled);
+    setSalary(salaryStatus(await api.me()));
     setSessionExpired(false);
   }, []);
 
   const logout = useCallback(async () => {
     await api.logout();
     setUsername(null);
-    setSalaryModeEnabledState(false);
+    setSalary(LOCKED);
   }, []);
 
   const invalidate = useCallback(() => {
     setUsername(null);
-    setSalaryModeEnabledState(false);
+    setSalary(LOCKED);
   }, []);
-  const updateSalaryMode = useCallback(async (enabled: boolean) => {
-    const result = await api.setSalaryMode(enabled);
-    setSalaryModeEnabledState(result.salaryModeEnabled);
+
+  const setSalaryPin = useCallback(async (pin: string, currentPin?: string) => {
+    setSalary(salaryStatus(await api.setSalaryPin(pin, currentPin)));
+  }, []);
+
+  const unlockSalary = useCallback(async (pin: string) => {
+    setSalary(salaryStatus(await api.unlockSalary(pin)));
+  }, []);
+
+  const lockSalary = useCallback(async () => {
+    setSalary(salaryStatus(await api.lockSalary()));
   }, []);
 
   return (
-    <AuthContext.Provider value={{ username, salaryModeEnabled, loading, sessionExpired, login, logout, invalidate,
-      setSalaryModeEnabled: updateSalaryMode }}>
+    <AuthContext.Provider value={{
+      username,
+      salaryUnlocked: salary.salaryUnlockedUntil !== null,
+      salaryPinSet: salary.salaryPinSet,
+      salaryUnlockedUntil: salary.salaryUnlockedUntil,
+      loading, sessionExpired, login, logout, invalidate, setSalaryPin, unlockSalary, lockSalary,
+    }}>
       {children}
     </AuthContext.Provider>
   );
+}
+
+function salaryStatus(status: api.SalaryLockStatus): api.SalaryLockStatus {
+  return { salaryPinSet: status.salaryPinSet, salaryUnlockedUntil: status.salaryUnlockedUntil };
 }
 
 export function useAuth(): AuthState {

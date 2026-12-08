@@ -141,8 +141,11 @@ class PostgresLedgerStore(LedgerStore):
         self.engine = engine
 
     def salary_mode_enabled(self, owner: str) -> bool:
+        """Salary entries are visible only inside the window opened by the owner's PIN."""
         with self.engine.connect() as conn:
-            return bool(conn.execute(select(users.c.salary_mode_enabled).where(users.c.id == owner)).scalar_one())
+            return bool(conn.execute(select(
+                func.coalesce(users.c.salary_unlocked_until > func.now(), False),
+            ).where(users.c.id == owner)).scalar_one())
 
     def _salary_visible(self, owner: str) -> bool:
         return self.salary_mode_enabled(owner)

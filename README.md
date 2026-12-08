@@ -57,7 +57,7 @@ Gemini translates financial questions into read-only PostgreSQL queries that the
 - Record Money In and Money Out through web chat, a personal Telegram bot, or a single Moment/Receipt photo.
 - Ask questions in natural language and get concise summary-first or detailed answers backed by guarded, inspectable Text-to-SQL.
 - Preview and confirm creates, edits, soft deletes, and undo operations.
-- Browse Activity across `List`, `Calendar`, and `Moments` views, toggle `Salary Mode` privacy, and export filtered views to CSV.
+- Browse Activity across `List`, `Calendar`, and `Moments` views, unlock `Salary` entries with a 6-digit PIN, and export filtered views to CSV.
 - Install it as a standalone PWA on iOS, or use it in any browser.
 - Run locally with Docker Compose or use the deployed AWS application.
 

@@ -35,7 +35,10 @@ users = Table(
     Column("username", String(128), nullable=False, unique=True),
     Column("password_hash", String(512), nullable=False),
     Column("created_at", DateTime(timezone=True), nullable=False),
-    Column("salary_mode_enabled", Boolean, nullable=False, default=False, server_default="false"),
+    Column("salary_pin_hash", String(512), nullable=True),
+    Column("salary_unlocked_until", DateTime(timezone=True), nullable=True),
+    Column("salary_pin_failures", Integer, nullable=False, default=0, server_default="0"),
+    Column("salary_pin_blocked_until", DateTime(timezone=True), nullable=True),
 )
 
 sessions = Table(

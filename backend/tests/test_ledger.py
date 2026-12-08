@@ -930,20 +930,20 @@ def test_chat_message_with_client_timezone_and_debug_trace_data(
     assert sql_steps[0]["data"]["rowCount"] == 1
 
 
-def test_salary_mode_toggle_and_privacy_filtering(
+def test_salary_pin_unlock_and_privacy_filtering(
     ledger_client: tuple[FlaskClient, str, FlaskClient, str],
 ) -> None:
     client, csrf, _, _ = ledger_client
 
-    # Initially salary mode is disabled
+    # Initially no PIN is set and salary entries are locked
     me_resp = client.get("/api/auth/me")
     assert me_resp.status_code == 200
-    assert me_resp.json["salaryModeEnabled"] is False
+    assert me_resp.json["salaryPinSet"] is False and me_resp.json["salaryUnlockedUntil"] is None
 
     today = datetime.now(timezone.utc).astimezone(ZoneInfo("Asia/Ho_Chi_Minh")).date()
     salary_date = today.replace(day=1).isoformat()
 
-    # Creating a salary proposal while disabled must fail
+    # Creating a salary proposal while locked must fail
     fail_prop = client.post(
         "/api/proposals",
         json={
@@ -955,10 +955,17 @@ def test_salary_mode_toggle_and_privacy_filtering(
     )
     assert fail_prop.status_code == 400
 
-    # Enable salary mode
-    enable_resp = client.put("/api/settings/salary-mode", json={"enabled": True}, headers=headers(csrf))
-    assert enable_resp.status_code == 200 and enable_resp.json == {"salaryModeEnabled": True}
-    assert client.get("/api/auth/me").json["salaryModeEnabled"] is True
+    # Unlocking needs a PIN first; a bad PIN format is rejected
+    assert client.post("/api/salary/unlock", json={"pin": "123456"}, headers=headers(csrf)).status_code == 400
+    assert client.put("/api/salary/pin", json={"pin": "12ab56"}, headers=headers(csrf)).status_code == 400
+    set_resp = client.put("/api/salary/pin", json={"pin": "246810"}, headers=headers(csrf))
+    assert set_resp.status_code == 200 and set_resp.json == {"salaryPinSet": True, "salaryUnlockedUntil": None}
+    # Changing the PIN requires the current one
+    assert client.put("/api/salary/pin", json={"pin": "135790"}, headers=headers(csrf)).status_code == 400
+    assert client.post("/api/salary/unlock", json={"pin": "000000"}, headers=headers(csrf)).status_code == 400
+    unlock_resp = client.post("/api/salary/unlock", json={"pin": "246810"}, headers=headers(csrf))
+    assert unlock_resp.status_code == 200 and unlock_resp.json["salaryUnlockedUntil"] is not None
+    assert client.get("/api/auth/me").json["salaryUnlockedUntil"] is not None
 
     # Now create and confirm salary transaction
     salary_prop = client.post(
@@ -1019,7 +1026,7 @@ def test_salary_mode_toggle_and_privacy_filtering(
     assert chat_resp.status_code == 200
     salary_chat_id = chat_resp.json["chatId"]
 
-    # While enabled: visible in proposals, evidence, transactions, details, chats, reports
+    # While unlocked: visible in proposals, evidence, transactions, details, chats, reports
     assert client.get(f"/api/proposals/{salary_prop_id}").status_code == 200
     assert client.get(f"/api/proposals/{salary_draft_id}").status_code == 200
     assert any(p["id"] == salary_draft_id for p in client.get("/api/proposals").json["items"])
@@ -1031,12 +1038,11 @@ def test_salary_mode_toggle_and_privacy_filtering(
     summary = client.get("/api/reports/summary?months=1").json
     assert summary["totals"]["income"] == "50000000"
 
-    # Disable salary mode
-    disable_resp = client.put("/api/settings/salary-mode", json={"enabled": False}, headers=headers(csrf))
-    assert disable_resp.status_code == 200 and disable_resp.json == {"salaryModeEnabled": False}
-    assert client.get("/api/auth/me").json["salaryModeEnabled"] is False
+    # Lock again
+    lock_resp = client.post("/api/salary/lock", headers=headers(csrf))
+    assert lock_resp.status_code == 200 and lock_resp.json == {"salaryPinSet": True, "salaryUnlockedUntil": None}
 
-    # While disabled: hidden in proposals, evidence, transactions, details, chats, reports
+    # While locked: hidden in proposals, evidence, transactions, details, chats, reports
     assert client.get(f"/api/proposals/{salary_prop_id}").status_code == 404
     assert client.get(f"/api/proposals/{salary_draft_id}").status_code == 404
     assert not any(p["id"] == salary_draft_id for p in client.get("/api/proposals").json["items"])
@@ -1048,8 +1054,8 @@ def test_salary_mode_toggle_and_privacy_filtering(
     summary_disabled = client.get("/api/reports/summary?months=1").json
     assert summary_disabled["totals"]["income"] == "0"
 
-    # Re-enable salary mode: everything is restored
-    client.put("/api/settings/salary-mode", json={"enabled": True}, headers=headers(csrf))
+    # Unlock again: everything is restored
+    client.post("/api/salary/unlock", json={"pin": "246810"}, headers=headers(csrf))
     assert client.get(f"/api/proposals/{salary_prop_id}").status_code == 200
     assert client.get(f"/api/proposals/{salary_draft_id}").status_code == 200
     assert any(p["id"] == salary_draft_id for p in client.get("/api/proposals").json["items"])
@@ -1509,3 +1515,4 @@ def test_text_to_sql_detail_hydrates_moments_persists_in_history_and_repairs_inv
     assert len(stored[1]["referencedTransactions"]) == 1
     assert stored[1]["referencedTransactions"][0]["id"] == tx_id
     assert stored[1]["referencedTransactions"][0]["evidence"][0]["imageKind"] == "moment"
+

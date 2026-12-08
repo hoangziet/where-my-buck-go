@@ -139,7 +139,7 @@ class LedgerService:
             return
         enabled = getattr(self.store, "salary_mode_enabled", lambda _owner: False)(owner)
         if not enabled:
-            raise InvalidProposal("Enable Salary Mode in Settings before creating or viewing salary records")
+            raise InvalidProposal("Unlock salary entries with your salary PIN before creating or viewing them")
 
     @staticmethod
     def _fingerprint(action: str, body: dict[str, object]) -> bytes:

@@ -344,7 +344,7 @@ class ChatService:
                     raise InvalidProposal("Missing or unexpected transaction fields")
                 if not salary_enabled and item.get("category") == "salary":
                     blocked_salary = True
-                    errors.append({"index": index, "error": "Salary mode is disabled"})
+                    errors.append({"index": index, "error": "Salary entries are locked"})
                     continue
                 payload = _normalize_item_payload(item, local_date, text, 0)
                 preview = self.ledger.create_in_transaction(tx, owner, payload, now, written, zone=client_zone)
@@ -354,7 +354,7 @@ class ChatService:
 
         raw_reply = parsed.get("replyMessage")
         if blocked_salary and not proposals:
-            message = "Salary details are hidden. Enable Salary Mode in Settings to continue."
+            message = "Salary entries are locked. Unlock them with your salary PIN in Activity, then try again."
         elif proposals:
             message = (
                 raw_reply.strip()
@@ -429,8 +429,8 @@ class ChatService:
             return LedgerResult({
                 "kind": "intake",
                 "proposals": [],
-                "errors": [{"index": 0, "error": "Salary mode is disabled"}],
-                "message": "Salary details are hidden. Enable Salary Mode in Settings to continue.",
+                "errors": [{"index": 0, "error": "Salary entries are locked"}],
+                "message": "Salary entries are locked. Unlock them with your salary PIN in Activity, then try again.",
             }, 200)
 
         payload = _normalize_item_payload(fields, local_date, text, target.version)
@@ -588,7 +588,7 @@ class ChatService:
             if not _valid_item_dict(edited):
                 raise InvalidProposal("Missing or unexpected edit fields")
             if not _salary_enabled(self.ledger, owner) and edited.get("category") == "salary":
-                raise InvalidProposal("Enable Salary Mode in Settings before creating or viewing salary records")
+                raise InvalidProposal("Unlock salary entries with your salary PIN before creating or viewing them")
             normalized = _normalize_item_payload(edited, str(current["occurredDate"]), text, target.version)
             if normalized["occurredTime"] is None:
                 normalized["occurredTime"] = current["occurredTime"]

@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { AppIcon } from "@/components/AppIcon";
+import { CATEGORY_ICONS } from "@/components/CategoryIcon";
 import { ProposalCard } from "@/components/chat/ProposalCard";
 import type { ConfirmState } from "@/components/chat/messages";
 import { CalendarDayModal } from "@/components/transactions/CalendarDayModal";
@@ -13,6 +14,7 @@ import {
     type FlashbackItem,
 } from "@/components/transactions/FlashbackLightbox";
 import { ClearFiltersButton, RangeFilters, SearchInput, SortableHeader } from "@/components/transactions/TableControls";
+import { SalaryPinDialog, type SalaryPinMode } from "@/components/transactions/SalaryPinDialog";
 import { TransactionChangePreview, type PendingChange } from "@/components/transactions/TransactionChangePreview";
 import { TransactionDetailsModal } from "@/components/transactions/TransactionDetailsModal";
 import { TransactionFormModal, type TransactionFormValues } from "@/components/transactions/TransactionFormModal";
@@ -70,7 +72,8 @@ function TransactionsPageInner() {
         return c && c in CATEGORY_LABELS ? (c as Category) : "all";
     })();
 
-    const { salaryModeEnabled } = useAuth();
+    const { salaryUnlocked, salaryPinSet, salaryUnlockedUntil, lockSalary } = useAuth();
+    const [pinDialog, setPinDialog] = useState<SalaryPinMode | null>(null);
     const today = appLocalISODate(new Date());
     const [calendarMonth, setCalendarMonth] = useState(today.slice(0, 7));
     const [viewMode, setViewMode] = useState<ViewMode>(initialView);
@@ -84,7 +87,9 @@ function TransactionsPageInner() {
 
     const [loading, setLoading] = useState(true);
     const [query, setQuery] = useState("");
-    const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>(initialCategory);
+    const [categoryChoice, setCategoryFilter] = useState<CategoryFilter>(initialCategory);
+    // When the salary window closes, the Salary chip falls back to "All" instead of showing an empty list.
+    const categoryFilter: CategoryFilter = categoryChoice === "salary" && !salaryUnlocked ? "all" : categoryChoice;
     const [range, setRange] = useState<RangeFilter>(EMPTY_RANGE);
     const [sort, setSort] = useState<Sort>(DEFAULT_SORT);
     const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
@@ -121,7 +126,7 @@ function TransactionsPageInner() {
         return () => {
             active = false;
         };
-    }, [salaryModeEnabled]);
+    }, [salaryUnlocked]);
 
     function draftActionKey(action: "confirm" | "discard", id: string): string {
         const k = `${action}:${id}`;
@@ -447,6 +452,30 @@ function TransactionsPageInner() {
                     <h1 className="m-0 text-[28px] lg:text-[32px] font-normal tracking-tight">Activity</h1>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
+                    {(pendingDrafts.length > 0 || flowTab === "pending") && (
+                        <button
+                            type="button"
+                            aria-pressed={flowTab === "pending"}
+                            onClick={() => setFlowTab(flowTab === "pending" ? "all" : "pending")}
+                            className={`flex items-center gap-1.5 rounded-[6px] px-3.5 min-h-10 text-sm font-medium cursor-pointer transition-colors duration-150 border ${
+                                flowTab === "pending"
+                                    ? "bg-ink text-white border-ink"
+                                    : "bg-signal-soft text-signal border-signal-soft hover:border-signal"
+                            }`}
+                        >
+                            <AppIcon name={flowTab === "pending" ? "arrow-left" : "clock-outline"} size={16} />
+                            {flowTab === "pending" ? (
+                                <span>Back to activity</span>
+                            ) : (
+                                <>
+                                    <span className="sm:hidden">{pendingDrafts.length} pending</span>
+                                    <span className="hidden sm:inline">
+                                        {pendingDrafts.length} waiting for confirmation
+                                    </span>
+                                </>
+                            )}
+                        </button>
+                    )}
                     <button
                         type="button"
                         onClick={() => downloadCsv(visible)}
@@ -503,7 +532,7 @@ function TransactionsPageInner() {
                 </div>
             </section>
 
-            {/* Primary Controls Bar: Flow Tabs + 3-Way View Mode Switcher */}
+            {/* Row 1: money direction + view mode */}
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <div role="tablist" aria-label="Cashflow filter" className="flex items-center gap-1 overflow-x-auto">
                     {(
@@ -511,10 +540,6 @@ function TransactionsPageInner() {
                             { key: "all", label: "All" },
                             { key: "expense", label: "Money Out" },
                             { key: "income", label: "Money In" },
-                            {
-                                key: "pending",
-                                label: pendingDrafts.length > 0 ? `Pending (${pendingDrafts.length})` : "Pending",
-                            },
                         ] as { key: FlowTab; label: string }[]
                     ).map((tab) => (
                         <button
@@ -566,7 +591,64 @@ function TransactionsPageInner() {
                 )}
             </div>
 
-            {/* Search & Filters (hidden while reviewing Pending Drafts) */}
+            {/* Row 2: categories, with Salary behind the salary PIN */}
+            {flowTab !== "pending" && (
+                <div className="flex flex-col gap-2">
+                    <div role="group" aria-label="Category" className="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                        {(["all", ...Object.keys(CATEGORY_LABELS)] as CategoryFilter[]).map((value) => {
+                            const lockedSalary = value === "salary" && !salaryUnlocked;
+                            const selected = categoryFilter === value;
+                            return (
+                                <button
+                                    key={value}
+                                    type="button"
+                                    aria-pressed={selected}
+                                    onClick={() => {
+                                        if (lockedSalary) setPinDialog(salaryPinSet ? "unlock" : "create");
+                                        else setCategoryFilter(selected && value !== "all" ? "all" : value);
+                                    }}
+                                    className={`shrink-0 inline-flex items-center gap-1.5 rounded-full px-3 min-h-8 text-xs font-medium cursor-pointer transition-colors border ${
+                                        selected
+                                            ? "bg-signal text-on-signal border-signal"
+                                            : lockedSalary
+                                              ? "bg-bg text-muted border-dashed border-border-input hover:text-ink"
+                                              : "bg-surface text-ink-2 border-border-input hover:text-ink hover:bg-bg"
+                                    }`}
+                                >
+                                    {value !== "all" && (
+                                        <AppIcon name={lockedSalary ? "lock-outline" : CATEGORY_ICONS[value]} size={14} />
+                                    )}
+                                    <span>{value === "all" ? "All categories" : CATEGORY_LABELS[value]}</span>
+                                </button>
+                            );
+                        })}
+                    </div>
+                    {salaryUnlocked && salaryUnlockedUntil && (
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
+                            <span className="inline-flex items-center gap-1.5">
+                                <AppIcon name="lock-open-variant-outline" size={14} />
+                                Salary is unlocked until {appLocalTime(new Date(salaryUnlockedUntil))}.
+                            </span>
+                            <button
+                                type="button"
+                                onClick={() => void lockSalary().catch(() => setError("Could not lock salary. Please try again."))}
+                                className="bg-transparent border-0 p-0 text-xs font-medium text-signal underline underline-offset-2 cursor-pointer"
+                            >
+                                Lock now
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setPinDialog("change")}
+                                className="bg-transparent border-0 p-0 text-xs font-medium text-signal underline underline-offset-2 cursor-pointer"
+                            >
+                                Change PIN
+                            </button>
+                        </div>
+                    )}
+                </div>
+            )}
+
+            {/* Search & range filters (hidden while reviewing pending entries) */}
             {flowTab !== "pending" && (
                 <>
                     <div className="flex flex-wrap items-center gap-2.5">
@@ -576,28 +658,6 @@ function TransactionsPageInner() {
                                 query={query}
                                 onChange={setQuery}
                                 placeholder="Search description…"
-                            />
-                        </div>
-                        <div className="relative">
-                            <select
-                                aria-label="Category"
-                                value={categoryFilter}
-                                onChange={(e) => setCategoryFilter(e.target.value as CategoryFilter)}
-                                className="appearance-none bg-surface border border-border-input rounded-[10px] pl-3.5 pr-8 min-h-10 text-sm text-ink cursor-pointer outline-none focus:border-ink"
-                            >
-                                <option value="all">All categories</option>
-                                {Object.entries(CATEGORY_LABELS)
-                                    .filter(([value]) => value !== "salary" || salaryModeEnabled)
-                                    .map(([value, label]) => (
-                                        <option key={value} value={value}>
-                                            {label}
-                                        </option>
-                                    ))}
-                            </select>
-                            <AppIcon
-                                name="chevron-down"
-                                size={14}
-                                className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-muted"
                             />
                         </div>
                         <button
@@ -1189,6 +1249,16 @@ function TransactionsPageInner() {
                 />
             )}
 
+            {pinDialog && (
+                <SalaryPinDialog
+                    mode={pinDialog}
+                    onClose={() => setPinDialog(null)}
+                    onDone={() => {
+                        if (pinDialog !== "change") setCategoryFilter("salary");
+                        setPinDialog(null);
+                    }}
+                />
+            )}
             {viewingEvidenceFor && (
                 <EvidenceModal transaction={viewingEvidenceFor} onClose={() => setViewingEvidenceFor(null)} />
             )}

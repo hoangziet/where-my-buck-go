@@ -110,7 +110,7 @@ test("type and category filters scope the CSV export and formula-like text stays
 
     await openTransactions(page, [original, formulaText, income]);
     await page.getByRole("tab", { name: "Money Out" }).click();
-    await page.getByRole("combobox", { name: "Category" }).selectOption("food_drink");
+    await page.getByRole("group", { name: "Category" }).getByRole("button", { name: "Food & Drink" }).click();
     await expect(page.locator("section[aria-label='Filtered cashflow summary']")).toContainText("Net (2)");
 
     const [download] = await Promise.all([

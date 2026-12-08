@@ -11,18 +11,19 @@ from urllib.parse import quote
 from flask import Flask, Response, g, request, send_from_directory
 from flask import jsonify as flask_jsonify
 from flask import redirect as flask_redirect
-from sqlalchemy import select, text, update
+from sqlalchemy import text
 from sqlalchemy.engine import Engine
 from sqlalchemy.exc import SQLAlchemyError
 
 from where_my_buck_go.adapters.auth_repo import PostgresAuthStore
-from where_my_buck_go.adapters.db import database_url_from_environment, engine_for, users
+from where_my_buck_go.adapters.db import database_url_from_environment, engine_for
 from where_my_buck_go.adapters.gemini import DEFAULT_MODEL, GeminiClient, fallback_models_from_environment
 from where_my_buck_go.adapters.google_auth import GoogleAuthClient, google_auth_from_environment
 from where_my_buck_go.adapters.history_repo import PostgresHistoryStore
 from where_my_buck_go.adapters.ledger_repo import PostgresLedgerStore
 from where_my_buck_go.adapters.local_evidence import LocalEvidenceStore
 from where_my_buck_go.adapters.object_evidence import object_evidence_from_environment
+from where_my_buck_go.adapters.salary_lock_repo import PostgresSalaryLockStore
 from where_my_buck_go.api.ledger import ledger_blueprint
 from where_my_buck_go.api.telegram import telegram_blueprint
 from where_my_buck_go.domain.auth import SESSION_LIFETIME
@@ -30,6 +31,12 @@ from where_my_buck_go.services.auth import AuthService, LoginLimitedError, Sessi
 from where_my_buck_go.services.chat import ChatService
 from where_my_buck_go.services.history import HistoryService
 from where_my_buck_go.services.ledger import LedgerService
+from where_my_buck_go.services.salary_lock import (
+    InvalidPinError,
+    PinBlockedError,
+    SalaryLockService,
+    SalaryLockStatus,
+)
 
 SESSION_ENDING_PATHS = frozenset({"/api/auth/logout", "/api/auth/change-password"})
 
@@ -49,7 +56,8 @@ def create_app(service: AuthService | None = None, *, production: bool | None = 
                ledger: LedgerService | None = None, chat: ChatService | None = None,
                history: HistoryService | None = None,
                google_auth: GoogleAuthClient | None = None,
-               engine: Engine | None = None) -> Flask:
+               engine: Engine | None = None,
+               salary_lock: SalaryLockService | None = None) -> Flask:
     app = Flask(__name__)
     app.config["MAX_CONTENT_LENGTH"] = 4_100_000
     is_production = production if production is not None else os.environ.get("APP_ENV") == "production"
@@ -91,6 +99,8 @@ def create_app(service: AuthService | None = None, *, production: bool | None = 
         evidence = (object_evidence_from_environment() if is_production else
                     LocalEvidenceStore(Path(os.environ.get("EVIDENCE_DIR", root / ".local-evidence"))))
         ledger = LedgerService(PostgresLedgerStore(engine), evidence)
+    if salary_lock is None and engine is not None:
+        salary_lock = SalaryLockService(PostgresSalaryLockStore(engine))
     if history is None and engine is not None and ledger is not None:
         history = HistoryService(PostgresHistoryStore(engine), ledger.store)
     if ledger is not None:
@@ -241,27 +251,42 @@ def create_app(service: AuthService | None = None, *, production: bool | None = 
     @app.route("/api/auth/me", methods=["GET"])
     def me() -> Response:
         session: SessionRecord = g.session
-        salary_mode_enabled = False
-        if engine is not None:
-            with engine.connect() as conn:
-                salary_mode_enabled = bool(conn.execute(
-                    select(users.c.salary_mode_enabled).where(users.c.id == session.user_id)
-                ).scalar_one())
-        return jsonify(username=session.username, salaryModeEnabled=salary_mode_enabled)
+        status = salary_lock.status(session.user_id) if salary_lock is not None else None
+        return jsonify(username=session.username, **salary_status_body(status))
 
-    @app.route("/api/settings/salary-mode", methods=["PUT"])
-    def update_salary_mode() -> Response | tuple[Response, int]:
+    def salary_status_body(status: SalaryLockStatus | None) -> dict[str, Any]:
+        unlocked_until = status.unlocked_until if status is not None else None
+        return {
+            "salaryPinSet": status is not None and status.pin_set,
+            "salaryUnlockedUntil": unlocked_until.isoformat() if unlocked_until is not None else None,
+        }
+
+    def salary_pin_route(action: Callable[[SalaryLockService, str, dict[str, Any]], object]
+                         ) -> Response | tuple[Response, int]:
+        if salary_lock is None:
+            return jsonify(error="Settings storage is unavailable"), 503
         session: SessionRecord = g.session
         data: Any = request.get_json(silent=True)
-        if not isinstance(data, dict) or not isinstance(data.get("enabled"), bool):
-            return jsonify(error="enabled must be a boolean"), 400
-        if engine is None:
-            return jsonify(error="Settings storage is unavailable"), 503
-        with engine.begin() as conn:
-            conn.execute(update(users).where(users.c.id == session.user_id).values(
-                salary_mode_enabled=data["enabled"],
-            ))
-        return jsonify(salaryModeEnabled=data["enabled"])
+        try:
+            action(salary_lock, session.user_id, data if isinstance(data, dict) else {})
+        except PinBlockedError as error:
+            return jsonify(error="Too many wrong PINs. Try again later.",
+                           blockedUntil=error.blocked_until.isoformat()), 429
+        except InvalidPinError as error:
+            return jsonify(error=str(error)), 400
+        return jsonify(**salary_status_body(salary_lock.status(session.user_id)))
+
+    @app.route("/api/salary/pin", methods=["PUT"])
+    def set_salary_pin() -> Response | tuple[Response, int]:
+        return salary_pin_route(lambda lock, owner, data: lock.set_pin(owner, data.get("pin"), data.get("currentPin")))
+
+    @app.route("/api/salary/unlock", methods=["POST"])
+    def unlock_salary() -> Response | tuple[Response, int]:
+        return salary_pin_route(lambda lock, owner, data: lock.unlock(owner, data.get("pin")))
+
+    @app.route("/api/salary/lock", methods=["POST"])
+    def lock_salary() -> Response | tuple[Response, int]:
+        return salary_pin_route(lambda lock, owner, _data: lock.lock(owner))
 
     @app.route("/api/auth/change-password", methods=["POST"])
     def change_password() -> Response | tuple[Response, int]:

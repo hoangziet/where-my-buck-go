@@ -54,9 +54,14 @@ async function request<T>(
   return data as T;
 }
 
-export interface Me {
+export interface SalaryLockStatus {
+  salaryPinSet: boolean;
+  /** ISO time the salary unlock window closes, or null while salary entries are locked. */
+  salaryUnlockedUntil: string | null;
+}
+
+export interface Me extends SalaryLockStatus {
   username: string;
-  salaryModeEnabled: boolean;
 }
 
 export function login(username: string, password: string): Promise<{ username: string; csrfToken: string }> {
@@ -71,8 +76,16 @@ export function me(): Promise<Me> {
   return request("/api/auth/me");
 }
 
-export function setSalaryMode(enabled: boolean): Promise<{ salaryModeEnabled: boolean }> {
-  return request("/api/settings/salary-mode", { method: "PUT", body: { enabled } });
+export function setSalaryPin(pin: string, currentPin?: string): Promise<SalaryLockStatus> {
+  return request("/api/salary/pin", { method: "PUT", body: { pin, currentPin } });
+}
+
+export function unlockSalary(pin: string): Promise<SalaryLockStatus> {
+  return request("/api/salary/unlock", { method: "POST", body: { pin } });
+}
+
+export function lockSalary(): Promise<SalaryLockStatus> {
+  return request("/api/salary/lock", { method: "POST" });
 }
 
 export function changePassword(currentPassword: string, newPassword: string): Promise<{ ok: boolean }> {

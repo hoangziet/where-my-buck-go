@@ -66,7 +66,7 @@ function ChatPageRoute() {
 
 function ChatPageInner({ urlChatId }: { urlChatId?: string }) {
     const router = useRouter();
-    const { salaryModeEnabled } = useAuth();
+    const { salaryUnlocked } = useAuth();
 
     const [messages, setMessages] = useState<Message[]>([]);
     const [history, setHistory] = useState<ChatHistoryItem[]>([]);
@@ -132,7 +132,7 @@ function ChatPageInner({ urlChatId }: { urlChatId?: string }) {
         return () => {
             active = false;
         };
-    }, [salaryModeEnabled]);
+    }, [salaryUnlocked]);
 
     useEffect(() => () => {
         for (const url of imagePreviewUrls.current) URL.revokeObjectURL(url);

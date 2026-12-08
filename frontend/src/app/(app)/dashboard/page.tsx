@@ -49,7 +49,7 @@ function deltaLabel(current: number, previous: number, period: DashboardPeriod):
 }
 
 export default function DashboardPage() {
-    const { username, salaryModeEnabled } = useAuth();
+    const { username, salaryUnlocked } = useAuth();
     const [period, setPeriod] = useState<DashboardPeriod>("month");
     const [summary, setSummary] = useState<DashboardSummary | null>(null);
     const [activeTooltip, setActiveTooltip] = useState<string | null>(null);
@@ -77,7 +77,7 @@ export default function DashboardPage() {
         return () => {
             cancelled = true;
         };
-    }, [period, salaryModeEnabled]);
+    }, [period, salaryUnlocked]);
 
     function changePeriod(value: DashboardPeriod) {
         if (value === period) return;

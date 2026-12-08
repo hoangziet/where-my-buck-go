@@ -22,7 +22,7 @@ export function ProposalCard({
     onConfirm: (edits: DraftFields | null) => void;
     onDiscard: () => void;
 }) {
-    const { salaryModeEnabled } = useAuth();
+    const { salaryUnlocked } = useAuth();
     const showActions = !state || state === "error";
     const editable = showActions && isEditableDraft(proposal);
     const missingRequired = !proposal.amount || !proposal.occurredDate || !proposal.description?.trim();
@@ -42,10 +42,10 @@ export function ProposalCard({
     const sign = direction === "income" ? "+" : "−";
     const today = appLocalISODate(new Date());
 
-    if (proposal.category === "salary" && !salaryModeEnabled) {
+    if (proposal.category === "salary" && !salaryUnlocked) {
         return (
             <aside className="rounded-[12px] border border-border bg-surface px-4 py-3 text-sm text-muted">
-                Salary entry hidden. Enable Salary Mode in Settings to view it.
+                Salary entry locked. Unlock salary in Activity to view it.
             </aside>
         );
     }
@@ -165,7 +165,7 @@ export function ProposalCard({
                                 onChange={(e) => setCategory(e.target.value as Category)}
                                 className={DRAFT_INPUT}
                             >
-                                {Object.entries(CATEGORY_LABELS).filter(([value]) => value !== "salary" || salaryModeEnabled).map(([value, label]) => (
+                                {Object.entries(CATEGORY_LABELS).filter(([value]) => value !== "salary" || salaryUnlocked).map(([value, label]) => (
                                     <option key={value} value={value}>{label}</option>
                                 ))}
                             </select>

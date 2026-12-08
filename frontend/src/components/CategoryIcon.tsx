@@ -2,7 +2,7 @@ import { AppIcon } from "@/components/AppIcon";
 import type { IconName } from "@/components/icons";
 import { CATEGORY_LABELS, type Category } from "@/lib/api";
 
-const CATEGORY_ICONS: Record<Category, IconName> = {
+export const CATEGORY_ICONS: Record<Category, IconName> = {
     food_drink: "silverware-fork-knife",
     transport: "bus",
     bills: "flash-outline",

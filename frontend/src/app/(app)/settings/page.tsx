@@ -9,7 +9,7 @@ import { useAuth } from "@/lib/auth-context";
 
 export default function SettingsPage() {
     const router = useRouter();
-    const { username, logout, invalidate, salaryModeEnabled, setSalaryModeEnabled } = useAuth();
+    const { username, logout, invalidate } = useAuth();
     const [currentPassword, setCurrentPassword] = useState("");
     const [newPassword, setNewPassword] = useState("");
     const [confirmPassword, setConfirmPassword] = useState("");
@@ -20,20 +20,6 @@ export default function SettingsPage() {
     const [pairingCode, setPairingCode] = useState<string | null>(null);
     const [telegramError, setTelegramError] = useState<string | null>(null);
     const [telegramBusy, setTelegramBusy] = useState(false);
-    const [salaryBusy, setSalaryBusy] = useState(false);
-    const [salaryError, setSalaryError] = useState<string | null>(null);
-
-    async function handleSalaryModeChange(enabled: boolean) {
-        setSalaryBusy(true);
-        setSalaryError(null);
-        try {
-            await setSalaryModeEnabled(enabled);
-        } catch (err) {
-            setSalaryError(err instanceof ApiError ? err.message : "Could not update salary privacy settings.");
-        } finally {
-            setSalaryBusy(false);
-        }
-    }
 
     useEffect(() => {
         api.getTelegramConnection().then(setTelegram).catch((err: unknown) => {
@@ -113,7 +99,7 @@ export default function SettingsPage() {
         <main className="flex-1 flex flex-col gap-6 px-4 pb-24 pt-6 lg:px-10 lg:pt-8 lg:pb-12 max-w-[960px] w-full mx-auto">
             <div className="flex flex-wrap items-end justify-between gap-4">
                 <div className="flex flex-col gap-1">
-                    <span className="text-[11px] font-medium uppercase tracking-[0.06em] text-muted">Account &amp; privacy</span>
+                    <span className="text-[11px] font-medium uppercase tracking-[0.06em] text-muted">Account</span>
                     <h1 className="m-0 text-[28px] lg:text-[32px] font-normal tracking-tight">Settings</h1>
                     <span className="text-sm text-muted">Signed in as <strong className="font-medium text-ink">{username}</strong></span>
                 </div>
@@ -126,33 +112,6 @@ export default function SettingsPage() {
                     <span>Sign out</span>
                 </button>
             </div>
-
-            <section className="bg-surface border border-border rounded-[16px] p-6 flex flex-col gap-4 max-w-[560px]">
-                <div className="flex items-start gap-3">
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-[6px] border border-border bg-bg text-ink">
-                        <AppIcon name="shield-check-outline" size={18} />
-                    </span>
-                    <div>
-                        <h2 className="m-0 text-base font-medium">Salary privacy</h2>
-                        <p className="mt-1 mb-0 text-sm text-muted leading-relaxed">
-                            Keep salary entries hidden across Overview, Activity, and Ask until you explicitly turn Salary Mode on.
-                        </p>
-                    </div>
-                </div>
-                <label className="flex items-center justify-between gap-4 rounded-[10px] border border-border bg-bg px-4 py-3 cursor-pointer">
-                    <span className="text-sm font-medium">Enable salary mode</span>
-                    <input
-                        type="checkbox"
-                        role="switch"
-                        aria-label="Enable salary mode"
-                        checked={salaryModeEnabled}
-                        disabled={salaryBusy}
-                        onChange={(event) => void handleSalaryModeChange(event.target.checked)}
-                        className="size-5 accent-ink cursor-pointer"
-                    />
-                </label>
-                {salaryError && <p role="alert" className="m-0 text-sm text-danger">{salaryError}</p>}
-            </section>
 
             <section className="bg-surface border border-border rounded-[16px] p-6 flex flex-col gap-4 max-w-[560px]">
                 <div className="flex items-start gap-3">

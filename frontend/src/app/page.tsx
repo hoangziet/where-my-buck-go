@@ -210,7 +210,7 @@ export default function LandingPage() {
                         {[
                             ["No bank credentials", "The app never connects to your bank. It only stores what you type or photograph."],
                             ["Explicit confirmation", "Nothing is added, edited, deleted, or restored until you confirm it."],
-                            ["Portable data", "Export your activity to CSV, hide salary entries, or clear your chat history at any time."],
+                            ["Portable data", "Export your activity to CSV, keep salary entries behind a PIN, or clear your chat history at any time."],
                         ].map(([title, body]) => (
                             <article key={title} className="rounded-[16px] border border-border bg-bg p-6">
                                 <h3 className="m-0 text-base font-medium">{title}</h3>
@@ -230,7 +230,7 @@ export default function LandingPage() {
                     className="m-0 font-normal tracking-tight max-w-[700px]"
                     style={{ fontSize: "clamp(32px, 4.6vw, 48px)", lineHeight: 1.05, letterSpacing: "-0.03em" }}
                 >
-                    Start with today's coffee.
+                    Start with today&apos;s coffee.
                 </h2>
                 <p className="m-0 text-base text-muted max-w-[480px]">
                     Sign in, type your first expense, and confirm it.

@@ -59,9 +59,9 @@ Ordered from easiest to hardest.
 - [x] Teal palette (accent `#0F766E`, background `#F7F7F5`, text `#111827`) replacing the neon lime.
 - [x] Landing hero animation: sample chat bubbles and draft cards rising in turn (CSS only,
       respects `prefers-reduced-motion`).
-- [ ] Replace the Salary privacy setting with a Salary view in Activity unlocked by a 6-digit
+- [x] Replace the Salary privacy setting with a Salary view in Activity unlocked by a 6-digit
       PIN the user sets themselves (stored as an argon2 hash, never in plain text).
-- [ ] Activity filters in two rows: direction (All / Out / In), then category chips with a locked
+- [x] Activity filters in two rows: direction (All / Out / In), then category chips with a locked
       Salary chip that asks for the PIN. Pending becomes a badge at the top of the page.
 
 ## TODO after the app is feature-complete

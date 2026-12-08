@@ -82,7 +82,7 @@ test("real owner session persists a ledger entry through reports, export, deleti
     const transactionRow = page.getByRole("row", { name: /CI LIVE VERIFY cafe/ });
     await expect(transactionRow).toContainText("−12.345 ₫");
     await page.getByRole("tab", { name: "Money Out" }).click();
-    await page.getByRole("combobox", { name: "Category" }).selectOption("food_drink");
+    await page.getByRole("group", { name: "Category" }).getByRole("button", { name: "Food & Drink" }).click();
     await expect(page.locator("section[aria-label='Filtered cashflow summary']")).toContainText("Net (1)");
 
     const [download] = await Promise.all([

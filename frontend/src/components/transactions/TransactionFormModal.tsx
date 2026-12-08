@@ -32,7 +32,7 @@ export function TransactionFormModal({
     onCancel: () => void;
     onSave: (values: TransactionFormValues) => Promise<void>;
 }) {
-    const { salaryModeEnabled } = useAuth();
+    const { salaryUnlocked } = useAuth();
     const [description, setDescription] = useState(initial.description);
     const [amount, setAmount] = useState(initial.amount);
     const [direction, setDirection] = useState<"income" | "expense">(initial.direction);
@@ -105,7 +105,7 @@ export function TransactionFormModal({
                         onChange={(e) => setCategory(e.target.value as Category)}
                         className="text-sm font-normal normal-case tracking-normal text-ink border border-border-input rounded-[10px] px-3.5 min-h-11 bg-surface outline-none transition-colors duration-150 focus:border-ink"
                     >
-                        {Object.entries(CATEGORY_LABELS).filter(([value]) => value !== "salary" || salaryModeEnabled).map(([value, label]) => (
+                        {Object.entries(CATEGORY_LABELS).filter(([value]) => value !== "salary" || salaryUnlocked).map(([value, label]) => (
                             <option key={value} value={value}>
                                 {label}
                             </option>
