@@ -133,3 +133,58 @@ html:has(.report-query-dialog[open]) {
     font-size: 16px !important;
   }
 }
+
+/* Landing hero: looping chat sketch (see HeroChatAnimation). */
+.hero-backdrop {
+  background-image:
+    radial-gradient(60% 55% at 75% 45%, rgb(45 212 191 / 0.22), transparent 70%),
+    radial-gradient(40% 40% at 15% 85%, rgb(15 118 110 / 0.10), transparent 70%),
+    radial-gradient(rgb(17 24 39 / 0.10) 1px, transparent 1px);
+  background-size: auto, auto, 22px 22px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-chat .hero-step {
+    opacity: 0;
+    animation-duration: 14s;
+    animation-timing-function: ease-out;
+    animation-iteration-count: infinite;
+    animation-fill-mode: both;
+  }
+  .hero-chat .hero-confirm { animation: hero-confirm 14s ease-out infinite both; }
+  .hero-chat [data-step="1"] { animation-name: hero-step-1; }
+  .hero-chat [data-step="2"] { animation-name: hero-step-2; }
+  .hero-chat [data-step="3"] { animation-name: hero-step-3; }
+  .hero-chat [data-step="4"] { animation-name: hero-step-4; }
+  .hero-chat [data-step="5"] { animation-name: hero-step-5; }
+}
+@keyframes hero-step-1 {
+  0%, 3.5% { opacity: 0; transform: translateY(10px); }
+  6.5%, 91% { opacity: 1; transform: none; }
+  95%, 100% { opacity: 0; transform: none; }
+}
+@keyframes hero-step-2 {
+  0%, 12.5% { opacity: 0; transform: translateY(10px); }
+  15.5%, 91% { opacity: 1; transform: none; }
+  95%, 100% { opacity: 0; transform: none; }
+}
+@keyframes hero-step-3 {
+  0%, 30% { opacity: 0; transform: translateY(10px); }
+  33%, 91% { opacity: 1; transform: none; }
+  95%, 100% { opacity: 0; transform: none; }
+}
+@keyframes hero-step-4 {
+  0%, 43% { opacity: 0; transform: translateY(10px); }
+  46%, 91% { opacity: 1; transform: none; }
+  95%, 100% { opacity: 0; transform: none; }
+}
+@keyframes hero-step-5 {
+  0%, 53% { opacity: 0; transform: translateY(10px); }
+  56%, 91% { opacity: 1; transform: none; }
+  95%, 100% { opacity: 0; transform: none; }
+}
+@keyframes hero-confirm {
+  0%, 27% { opacity: 1; transform: none; }
+  28.5% { opacity: 1; transform: scale(0.94); }
+  30%, 100% { opacity: 0.45; transform: none; }
+}

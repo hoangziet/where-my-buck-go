@@ -2,6 +2,7 @@ import Link from "next/link";
 import { AppIcon, type PhosphorIconName } from "@/components/AppIcon";
 import { LandingHeader } from "@/components/landing/LandingHeader";
 import { LandingActions } from "@/components/landing/LandingActions";
+import { HeroChatAnimation } from "@/components/landing/HeroChatAnimation";
 import { ReportPreview } from "@/components/landing/ReportPreview";
 
 const features: { icon: PhosphorIconName; title: string; body: string }[] = [
@@ -48,6 +49,7 @@ export default function LandingPage() {
         <div className="landing-page min-h-screen bg-bg text-ink">
             <LandingHeader />
 
+            <div className="hero-backdrop">
             <section
                 id="top"
                 className="mx-auto max-w-[1200px] px-5 sm:px-8 pt-16 pb-20 lg:pt-24 lg:pb-28 grid items-center gap-12 lg:gap-16"
@@ -82,19 +84,11 @@ export default function LandingPage() {
                     </div>
                 </div>
 
-                <figure className="relative m-0">
-                    <video
-                        controls
-                        playsInline
-                        preload="metadata"
-                        poster="/demo-poster.jpg"
-                        aria-label="Product demo showing a quick note, one-tap review, and cashflow answers"
-                        className="w-full aspect-video rounded-[16px] border border-border bg-surface"
-                    >
-                        <source src="/demo.mp4" type="video/mp4" />
-                    </video>
-                </figure>
+                <div className="relative">
+                    <HeroChatAnimation />
+                </div>
             </section>
+            </div>
 
             <section id="features" className="scroll-mt-20 border-y border-border bg-surface">
                 <div className="mx-auto max-w-[1200px] px-5 sm:px-8 py-20 lg:py-24 flex flex-col gap-12">
@@ -172,6 +166,18 @@ export default function LandingPage() {
                         </div>
                     ))}
                 </div>
+                <figure className="m-0 mt-4 mx-auto w-full max-w-[880px]">
+                    <video
+                        controls
+                        playsInline
+                        preload="metadata"
+                        poster="/demo-poster.jpg"
+                        aria-label="Product demo showing a quick note, one-tap review, and cashflow answers"
+                        className="w-full aspect-video rounded-[16px] border border-border bg-surface"
+                    >
+                        <source src="/demo.mp4" type="video/mp4" />
+                    </video>
+                </figure>
             </section>
 
             <section id="answers" className="scroll-mt-20 bg-ink text-[#F4F2F0]">
