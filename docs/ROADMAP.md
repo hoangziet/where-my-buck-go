@@ -55,7 +55,7 @@ Ordered from easiest to hardest.
       fold supporting statements (RLS, idempotency, history) into a collapsed section.
 - [x] Browser tab icon (explicit `icons.icon` metadata).
 - [x] Category icons instead of initials in Overview → Recent activity.
-- [ ] Rewrite UI and landing copy with the `humanizer` skill so it reads less like AI text.
+- [x] Rewrite UI and landing copy with the `humanizer` skill so it reads less like AI text.
 - [ ] Color palette refresh and a landing page background / animation (direction to agree first).
 - [ ] Replace the Salary privacy setting with an OTP-protected Salary view in Activity, and
       rethink the Activity filters (All / Money Out / Money In / Pending). Needs a design session.
