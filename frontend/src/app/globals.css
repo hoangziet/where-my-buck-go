@@ -137,18 +137,18 @@ html:has(.report-query-dialog[open]) {
 /* Landing hero: looping chat sketch (see HeroChatAnimation). */
 .hero-backdrop {
   position: relative;
-  /* Photo of a real table (phở, iced coffee, receipt, phone); a paper wash keeps the headline readable. */
+  /* Desk photo (notebook, coffee, wallet, coins) framed on the right; a paper wash keeps the headline readable. */
   background:
     linear-gradient(180deg, transparent 78%, var(--color-bg) 100%),
     linear-gradient(90deg, var(--color-bg) 0%, rgb(247 247 245 / 0.95) 38%, rgb(247 247 245 / 0.55) 54%, rgb(247 247 245 / 0.05) 72%),
-    url("/landing/hero-table.webp") 70% center / cover no-repeat,
+    url("/landing/hero-desk.webp") right center / cover no-repeat,
     var(--color-bg);
 }
 @media (max-width: 1023px) {
   .hero-backdrop {
     background:
       linear-gradient(180deg, rgb(247 247 245 / 0.9) 0%, rgb(247 247 245 / 0.82) 55%, var(--color-bg) 100%),
-      url("/landing/hero-table.webp") 75% center / cover no-repeat,
+      url("/landing/hero-desk.webp") 80% center / cover no-repeat,
       var(--color-bg);
   }
 }
