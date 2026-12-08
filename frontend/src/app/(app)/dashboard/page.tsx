@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { AppIcon } from "@/components/AppIcon";
+import { CategoryIcon } from "@/components/CategoryIcon";
 import { chartBuckets, type DashboardPeriod } from "@/components/dashboard/period";
 import {
     FlashbackLightbox,
@@ -469,9 +470,7 @@ export default function DashboardPage() {
                                     loading="lazy"
                                 />
                             ) : (
-                                <span className="w-9 h-9 rounded-[6px] border border-border bg-bg flex items-center justify-center text-xs font-medium text-muted shrink-0">
-                                    {t.description.slice(0, 2).toUpperCase()}
-                                </span>
+                                <CategoryIcon category={t.category} />
                             )}
                             <div className="flex-1 min-w-0 flex flex-col">
                                 <span className="text-sm font-medium truncate">{t.description}</span>
