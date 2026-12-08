@@ -2,6 +2,7 @@
 
 import { useRef } from "react";
 import { AppIcon } from "@/components/AppIcon";
+import { SqlBlock } from "@/components/chat/SqlBlock";
 
 const transactions = [
     { date: "18 Nov", time: "08:15", description: "Morning espresso", amount: "35.000 ₫" },
@@ -113,10 +114,9 @@ export function ReportPreview() {
                         <li><span className="mr-2 font-mono text-muted">03</span> Execute under PostgreSQL Row-Level Security</li>
                         <li><span className="mr-2 font-mono text-muted">04</span> Answer concisely from returned rows</li>
                     </ol>
-                    <p className="mb-2 mt-6 text-[11px] font-medium uppercase tracking-[0.06em] text-muted">Executed read-only SQL</p>
-                    <pre className="m-0 overflow-x-auto rounded-[10px] bg-ink p-4 text-xs leading-relaxed text-[#F4F2F0]">
-                        <code>{sampleSql}</code>
-                    </pre>
+                    <div className="mt-6">
+                        <SqlBlock label="Executed read-only SQL" sql={sampleSql} tall />
+                    </div>
                     <p className="mb-0 mt-4 text-xs leading-relaxed text-muted">
                         Every query runs in a read-only transaction, limited to your account by PostgreSQL row-level security, with a statement timeout and a row cap.
                     </p>
