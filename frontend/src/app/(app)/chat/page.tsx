@@ -837,9 +837,6 @@ function ChatPageInner({ urlChatId }: { urlChatId?: string }) {
                                 </button>
                             </div>
                         </form>
-                        <span className="text-[11px] text-muted text-center">
-                            Nothing touches your ledger until you confirm it. Paste a photo anytime with Ctrl+V.
-                        </span>
                     </div>
                 </div>
             </main>
