@@ -1538,3 +1538,27 @@ def test_legacy_draft_without_category_lists_whether_salary_is_locked_or_not(
     unlocked = client.get("/api/proposals")
     assert unlocked.status_code == 200
     assert [p["id"] for p in unlocked.json["items"]] == [created.json["id"]]
+
+
+def test_chat_salary_entry_while_locked_asks_for_pin_then_drafts(
+    ledger_client: tuple[FlaskClient, str, FlaskClient, str],
+) -> None:
+    client, csrf, _, _ = ledger_client
+    model = chat_model(client)
+    salary = {**chat_item("10000000", "Lương tháng 12"), "direction": "income", "category": "salary"}
+    model.responses = {"route_message": {"specialist": "intake", "date": ""},
+                       "parse_transactions": {"items": [salary]}}
+
+    locked = client.post("/api/chat/messages", json={"text": "nhận lương 10tr", "expectedVersion": 0},
+                         headers=headers(csrf))
+    assert locked.status_code == 200
+    assert locked.json["salaryLocked"] is True and locked.json["proposals"] == []
+    assert "salary PIN" in locked.json["message"]
+
+    assert client.put("/api/salary/pin", json={"pin": "246810"}, headers=headers(csrf)).status_code == 200
+    assert client.post("/api/salary/unlock", json={"pin": "246810"}, headers=headers(csrf)).status_code == 200
+    unlocked = client.post("/api/chat/messages", json={"text": "nhận lương 10tr", "expectedVersion": 0},
+                           headers=headers(csrf))
+    assert unlocked.status_code == 200
+    assert "salaryLocked" not in unlocked.json
+    assert [(p["category"], p["amount"]) for p in unlocked.json["proposals"]] == [("salary", "10000000")]

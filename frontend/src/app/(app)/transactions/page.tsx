@@ -38,6 +38,7 @@ import * as api from "@/lib/api";
 import type { Category, ProposalDto, TransactionDto } from "@/lib/api";
 import { ApiError, CATEGORY_LABELS, TRANSACTIONS_PAGE_LIMIT } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
+import { useSalaryAutoLock } from "@/lib/use-salary-auto-lock";
 import { appLocalISODate, appLocalTime, formatVND, formatVNDSigned } from "@/lib/format";
 
 type ViewMode = "list" | "calendar" | "moments";
@@ -74,26 +75,7 @@ function TransactionsPageInner() {
 
     const { salaryUnlocked, salaryPinSet, lockSalary } = useAuth();
     const [pinDialog, setPinDialog] = useState<SalaryPinMode | null>(null);
-    // Salary is only for a quick look: lock it again when the user leaves this page or the browser tab.
-    const salaryUnlockedRef = useRef(salaryUnlocked);
-    useEffect(() => {
-        salaryUnlockedRef.current = salaryUnlocked;
-    }, [salaryUnlocked]);
-    useEffect(() => {
-        function lockIfOpen() {
-            if (!salaryUnlockedRef.current) return;
-            salaryUnlockedRef.current = false;
-            void lockSalary().catch(() => undefined);
-        }
-        function handleVisibility() {
-            if (document.visibilityState === "hidden") lockIfOpen();
-        }
-        document.addEventListener("visibilitychange", handleVisibility);
-        return () => {
-            document.removeEventListener("visibilitychange", handleVisibility);
-            lockIfOpen();
-        };
-    }, [lockSalary]);
+    useSalaryAutoLock();
     const today = appLocalISODate(new Date());
     const [calendarMonth, setCalendarMonth] = useState(today.slice(0, 7));
     const [viewMode, setViewMode] = useState<ViewMode>(initialView);

@@ -354,7 +354,7 @@ class ChatService:
 
         raw_reply = parsed.get("replyMessage")
         if blocked_salary and not proposals:
-            message = "Salary entries are locked. Unlock them with your salary PIN in Activity, then try again."
+            message = "Salary entries are locked. Enter your salary PIN to log this one."
         elif proposals:
             message = (
                 raw_reply.strip()
@@ -369,7 +369,10 @@ class ChatService:
             f"Prepared {len(proposals)} draft(s); {len(errors)} item(s) need attention.",
             data={"draftCount": len(proposals), "errorCount": len(errors)},
         )
-        return LedgerResult({"kind": "intake", "proposals": proposals, "errors": errors, "message": message}, 200)
+        body: dict[str, object] = {"kind": "intake", "proposals": proposals, "errors": errors, "message": message}
+        if blocked_salary:
+            body["salaryLocked"] = True
+        return LedgerResult(body, 200)
 
     @staticmethod
     def _pending_drafts(tx: LedgerSession, owner: str, identifiers: list[str]) -> list[ProposalRecord]:
@@ -430,7 +433,8 @@ class ChatService:
                 "kind": "intake",
                 "proposals": [],
                 "errors": [{"index": 0, "error": "Salary entries are locked"}],
-                "message": "Salary entries are locked. Unlock them with your salary PIN in Activity, then try again.",
+                "message": "Salary entries are locked. Enter your salary PIN to log this one.",
+                "salaryLocked": True,
             }, 200)
 
         payload = _normalize_item_payload(fields, local_date, text, target.version)
