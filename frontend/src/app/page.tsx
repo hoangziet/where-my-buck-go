@@ -3,6 +3,7 @@ import { AppIcon, type IconName } from "@/components/AppIcon";
 import { LandingHeader } from "@/components/landing/LandingHeader";
 import { LandingActions } from "@/components/landing/LandingActions";
 import { HeroChatAnimation } from "@/components/landing/HeroChatAnimation";
+import { HeroReceiptStream } from "@/components/landing/HeroReceiptStream";
 import { ReportPreview } from "@/components/landing/ReportPreview";
 
 const featured = {
@@ -51,9 +52,10 @@ export default function LandingPage() {
             <LandingHeader />
 
             <div className="hero-backdrop">
+            <HeroReceiptStream />
             <section
                 id="top"
-                className="mx-auto max-w-[1200px] px-5 sm:px-8 pt-16 pb-20 lg:pt-24 lg:pb-28 grid items-center gap-12 lg:gap-16"
+                className="relative z-10 mx-auto max-w-[1200px] px-5 sm:px-8 pt-16 pb-20 lg:pt-24 lg:pb-28 grid items-center gap-12 lg:gap-16"
                 style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 340px), 1fr))" }}
             >
                 <div className="flex flex-col items-start gap-6">

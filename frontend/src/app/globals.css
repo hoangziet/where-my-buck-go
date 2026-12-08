@@ -134,23 +134,121 @@ html:has(.report-query-dialog[open]) {
   }
 }
 
-/* Landing hero: looping chat sketch (see HeroChatAnimation). */
+/* Landing hero: linen backdrop with a looping receipt stream (see HeroReceiptStream). */
 .hero-backdrop {
   position: relative;
-  /* Desk photo (notebook, coffee, wallet, coins) framed on the right; a paper wash keeps the headline readable. */
+  isolation: isolate;
+  background: url("/landing/hero-linen.webp") center / cover no-repeat, var(--color-bg);
+}
+
+.receipt-stream {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  container-type: size;
+  pointer-events: none;
+}
+/* Paper wash over the receipts keeps the headline readable. */
+.receipt-stream::after {
+  content: "";
+  position: absolute;
+  inset: 0;
   background:
-    linear-gradient(180deg, transparent 78%, var(--color-bg) 100%),
-    linear-gradient(90deg, var(--color-bg) 0%, rgb(247 247 245 / 0.95) 38%, rgb(247 247 245 / 0.55) 54%, rgb(247 247 245 / 0.05) 72%),
-    url("/landing/hero-desk.webp") right center / cover no-repeat,
-    var(--color-bg);
+    linear-gradient(180deg, transparent 80%, var(--color-bg) 100%),
+    linear-gradient(90deg, var(--color-bg) 0%, rgb(247 247 245 / 0.94) 36%, rgb(247 247 245 / 0.35) 52%, transparent 66%);
 }
 @media (max-width: 1023px) {
-  .hero-backdrop {
-    background:
-      linear-gradient(180deg, rgb(247 247 245 / 0.9) 0%, rgb(247 247 245 / 0.82) 55%, var(--color-bg) 100%),
-      url("/landing/hero-desk.webp") 80% center / cover no-repeat,
-      var(--color-bg);
+  .receipt-stream::after {
+    background: linear-gradient(180deg, rgb(247 247 245 / 0.92) 0%, rgb(247 247 245 / 0.86) 60%, var(--color-bg) 100%);
   }
+}
+
+.receipt-float {
+  position: absolute;
+  top: 100%;
+  transform: translate(-50%, 0) rotate(var(--rot));
+  filter: drop-shadow(0 10px 14px rgb(17 24 39 / 0.12)) drop-shadow(0 1px 2px rgb(17 24 39 / 0.08));
+}
+.receipt-paper {
+  --zig: 7px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 14px 12px calc(14px + var(--zig));
+  border-radius: 3px 3px 0 0;
+  background: #fffdf8;
+  overflow: hidden;
+  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / calc(2 * var(--zig)) 100%;
+}
+.receipt-paper span { display: block; }
+.receipt-head { width: 46%; height: 7px; margin: 0 auto 2px; border-radius: 2px; background: #374151; opacity: 0.75; }
+.receipt-sub { width: 64%; height: 3px; margin: 0 auto 6px; border-radius: 2px; background: #d1d5db; }
+.receipt-row, .receipt-total { display: flex !important; justify-content: space-between; align-items: center; gap: 8px; }
+.receipt-row > span { height: 4px; border-radius: 2px; background: #d6d3cd; }
+.receipt-row > span:last-child { width: 18%; }
+.receipt-rule { height: 0; margin: 3px 0 1px; border-top: 1.5px dashed #d1d5db; }
+.receipt-total > span { height: 6px; border-radius: 2px; background: #4b5563; }
+.receipt-total > span:first-child { width: 34%; }
+.receipt-total > span:last-child { width: 30%; }
+.receipt-scan {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -30%;
+  height: 30%;
+  opacity: 0;
+  background: linear-gradient(180deg, transparent, rgb(45 212 191 / 0.28) 70%, rgb(15 118 110 / 0.55) 100%);
+}
+.receipt-check {
+  position: absolute;
+  top: -9px;
+  right: -9px;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  color: #fff;
+  background: var(--color-signal);
+  box-shadow: 0 0 0 3px #fffdf8;
+  opacity: 0;
+  transform: scale(0.4);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .receipt-float { animation: receipt-rise var(--dur) linear var(--delay) infinite; }
+  .receipt-scan { animation: receipt-scan var(--dur) ease-in-out var(--delay) infinite; }
+  .receipt-check { animation: receipt-check var(--dur) ease-out var(--delay) infinite; }
+  .receipt-total > span { animation: receipt-total var(--dur) linear var(--delay) infinite; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .receipt-float:nth-child(odd) { top: 58%; }
+  .receipt-float:nth-child(even) { top: 18%; }
+  .receipt-check { opacity: 1; transform: none; }
+}
+
+@keyframes receipt-rise {
+  from { transform: translate(-50%, 0) rotate(var(--rot)); }
+  50% { transform: translate(calc(-50% + var(--sway)), -70cqh) rotate(calc(var(--rot) * -0.4)); }
+  to { transform: translate(-50%, calc(-100cqh - 340px)) rotate(var(--rot)); }
+}
+@keyframes receipt-scan {
+  0%, 30% { top: -30%; opacity: 0; }
+  32% { opacity: 1; }
+  44% { top: 100%; opacity: 1; }
+  46%, 100% { top: 100%; opacity: 0; }
+}
+@keyframes receipt-check {
+  0%, 44% { opacity: 0; transform: scale(0.4); }
+  48% { opacity: 1; transform: scale(1.15); }
+  51%, 100% { opacity: 1; transform: scale(1); }
+}
+@keyframes receipt-total {
+  0%, 44% { background: #4b5563; }
+  48%, 100% { background: var(--color-signal); }
 }
 
 /* Dark sections: teal aurora rising from the lower right. */
