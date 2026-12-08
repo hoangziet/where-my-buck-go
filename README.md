@@ -2,10 +2,10 @@
 
   # Where My Buck Go
 
-  **A personal finance assistant that keeps every decision in your hands.**
+  **A personal cashflow & moments assistant that keeps every decision in your hands.**
 
-  Say what you spent, snap a receipt, or just ask *"where did my money go this week?"* in plain language.
-  The assistant drafts entries for you to confirm and answers questions from your own ledger, showing the exact SQL it ran.
+  Log money in and out naturally, snap a moment or receipt, or ask *"where did my money go this week?"* in plain language.
+  The assistant drafts entries for 1-tap confirmation, preserves the memories behind your spending, and answers questions with inspectable, RLS-guarded SQL.
 
   [Live app](https://d1498jatb9ljtb.cloudfront.net) · [Deployment runbook](deploy/aws/README.md)
 </div>
@@ -23,9 +23,9 @@
     <td width="33%"><img src="docs/assets/demo-15s/dashboard.png" alt="The monthly dashboard reflects the confirmed expense" /></td>
   </tr>
   <tr>
-    <td align="center"><strong>1. Say it</strong><br />Describe a spend in plain language or attach one receipt image. The assistant proposes a draft.</td>
-    <td align="center"><strong>2. Review it</strong><br />Check the amount, category, and date. Confirm or discard &mdash; the model can never save on its own.</td>
-    <td align="center"><strong>3. See your month</strong><br />Confirmed entries update totals, categories, and recent transactions right away.</td>
+    <td align="center"><strong>1. Say it or snap it</strong><br />Describe money in or out in plain language, or attach a moment photo or receipt. Missing dates and times default to the moment you send the message.</td>
+    <td align="center"><strong>2. Confirm in one tap</strong><br />Check the compact card and confirm in one tap (or expand to edit) &mdash; the model can never save on its own.</td>
+    <td align="center"><strong>3. Track cashflow &amp; moments</strong><br />Confirmed entries update Net Cashflow, Daily Burn, categories, and your Moments flashback timeline right away.</td>
   </tr>
 </table>
 
@@ -44,20 +44,20 @@ Ask about your money the way you would ask a friend, in Vietnamese or English: *
   </tr>
 </table>
 
-Gemini only interprets the question (for example, which date range you mean). The backend then runs fixed, parameterized SQL scoped to your account, and the model is given only those results to write the answer. It never sees anyone else's data, and you can always check its numbers against the queries.
+Gemini translates financial questions into read-only PostgreSQL queries that the backend validates with a `sqlglot` AST gate (single `SELECT` / `WITH ... SELECT` over safe ledger tables, salary-privacy scoping, `SET TRANSACTION READ ONLY`, PostgreSQL Row-Level Security, `3000ms` timeout, and a 50-row cap). Aggregate questions return concise totals first with a 1-tap *Show details* option; detail lookups surface matching entries and inline Moment photo cards.
 
 ## Product highlights
 
-- **Review before saving:** entries stay drafts until you explicitly confirm them.
-- **Keep the source:** a receipt stays attached to its draft and transaction as evidence.
-- **Understand the month:** spending, income, categories, and history at a glance.
+- **1-tap review before saving:** entries stay drafts until you explicitly confirm them.
+- **Moments &amp; receipts:** attach real-life photos (*"Cinema with friends 200k"*) or payment receipts and revisit them in the Moments flashback timeline, calendar thumbnails, or full-screen lightbox.
+- **Cashflow cockpit:** track Net Cashflow, Money In, Money Out, Daily Burn, and period-over-period changes at a glance.
 
 ### Core capabilities
 
-- Record income and expenses through chat or a single receipt image.
-- Ask questions in natural language and get answers computed from your own ledger, with the SQL shown.
-- Preview and confirm creates, edits, deletes, and undo operations.
-- Browse evidence, reports, saved conversations, and filtered CSV exports.
+- Record Money In and Money Out through web chat, a personal Telegram bot, or a single Moment/Receipt photo.
+- Ask questions in natural language and get concise summary-first or detailed answers backed by guarded, inspectable Text-to-SQL.
+- Preview and confirm creates, edits, soft deletes, and undo operations.
+- Browse Activity across `List`, `Calendar`, and `Moments` views, toggle `Salary Mode` privacy, and export filtered views to CSV.
 - Install it as a standalone PWA on iOS, or use it in any browser.
 - Run locally with Docker Compose or use the deployed AWS application.
 
@@ -90,9 +90,9 @@ Next.js web app ── same-origin API proxy ── Flask API ── PostgreSQL
                                               └── private evidence storage
 ```
 
-- **Frontend:** Next.js, React, TypeScript.
-- **Backend:** Python, Flask, SQLAlchemy, Alembic, PostgreSQL.
-- **AI:** Gemini structured function calls; server-side validation controls all proposed actions.
+- **Frontend:** Next.js, React, TypeScript, Ramp Design System, offline Phosphor Icons (`@iconify/react`).
+- **Backend:** Python, Flask, SQLAlchemy, Alembic, PostgreSQL with Row-Level Security.
+- **AI:** Gemini structured function calls for full-AI timestamp resolution, Moment/Receipt photo intake, and `sqlglot`-guarded read-only Text-to-SQL.
 - **Local evidence:** private filesystem volume. **Production evidence:** private AWS S3 bucket.
 - **Production:** AWS EC2 and CloudFront with managed RDS PostgreSQL and Terraform-managed infrastructure.
 
@@ -101,7 +101,7 @@ More on the product and its safety rules: [SRD](docs/SRD.md). Contributor conven
 ## Safety model
 
 - No public registration; the owner account is bootstrapped by an operator.
-- Model output is untrusted and cannot execute SQL or confirm a ledger change.
+- Model output is untrusted: it can never mutate data or confirm a ledger change, and generated Q&A SQL is AST-validated and executed inside a read-only, RLS-isolated transaction.
 - Mutating requests require authentication, CSRF protection, idempotency keys, and version checks.
 - Receipt and chat content are private evidence; never commit real financial records or credentials.
 
