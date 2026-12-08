@@ -7,8 +7,8 @@ const FORMAT_OPTIONS: FormatOptionsWithLanguage = {
     language: "postgresql",
     keywordCase: "upper",
     tabWidth: 2,
-    // psycopg pyformat placeholders such as %(owner_id_1)s in SQL templates.
-    paramTypes: { custom: [{ regex: String.raw`%\(\w+\)s` }] },
+    // psycopg placeholders such as %(owner_id_1)s and %s in SQL templates.
+    paramTypes: { custom: [{ regex: String.raw`%\(\w+\)s|%s` }] },
 };
 
 const KEYWORDS = new Set([
@@ -20,7 +20,7 @@ const KEYWORDS = new Set([
 ]);
 
 // Comments, strings, placeholders, numbers, words, then any other single character.
-const TOKEN = /(--[^\n]*)|('(?:[^']|'')*')|(%\(\w+\)s|\$\d+)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_][\w$]*)|([\s\S])/g;
+const TOKEN = /(--[^\n]*)|('(?:[^']|'')*')|(%\(\w+\)s|%s|\$\d+)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_][\w$]*)|([\s\S])/g;
 
 type Token = { text: string; className?: string };
 
@@ -50,7 +50,17 @@ export function formatSql(sql: string): string {
     }
 }
 
-export function SqlBlock({ label, sql, muted = false }: { label?: string; sql: string; muted?: boolean }) {
+export function SqlBlock({
+    label,
+    sql,
+    muted = false,
+    tall = false,
+}: {
+    label?: string;
+    sql: string;
+    muted?: boolean;
+    tall?: boolean;
+}) {
     const formatted = useMemo(() => formatSql(sql), [sql]);
     const tokens = useMemo(() => tokenize(formatted), [formatted]);
     const [copied, setCopied] = useState(false);
@@ -80,7 +90,7 @@ export function SqlBlock({ label, sql, muted = false }: { label?: string; sql: s
                 </button>
             </div>
             <pre
-                className={`mt-1 mb-0 max-h-80 overflow-auto whitespace-pre rounded-[6px] bg-ink p-3 font-mono text-[11px] leading-relaxed ${muted ? "text-[#BDBAB6]" : "text-[#F4F2F0]"}`}
+                className={`mt-1 mb-0 ${tall ? "max-h-[32rem]" : "max-h-64"} overflow-auto whitespace-pre rounded-[6px] bg-ink p-3 font-mono text-[11px] leading-relaxed ${muted ? "text-[#BDBAB6]" : "text-[#F4F2F0]"}`}
             >
                 <code>
                     {tokens.map((token, index) =>

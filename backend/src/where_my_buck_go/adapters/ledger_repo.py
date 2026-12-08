@@ -23,6 +23,7 @@ from where_my_buck_go.adapters.db import (
 from where_my_buck_go.domain.ledger import LedgerFields, ProposalRecord, TransactionRecord, VersionConflict
 from where_my_buck_go.domain.money import Money
 from where_my_buck_go.domain.transaction_time import TransactionTime
+from where_my_buck_go.services.debug_trace import primary_sql
 from where_my_buck_go.services.ledger import (
     EvidenceRecord,
     IdempotencyConflict,
@@ -341,7 +342,8 @@ class PostgresLedgerStore(LedgerStore):
             conn.exec_driver_sql("SET LOCAL statement_timeout = '3000ms'")
             conn.execute(text("SELECT set_config('app.user_id', :owner, true)"), {"owner": owner})
             conn.exec_driver_sql(f"SET LOCAL ROLE {APP_ROLE}")
-            rows = conn.execute(text(sql)).mappings().fetchmany(50)
+            with primary_sql():
+                rows = conn.execute(text(sql)).mappings().fetchmany(50)
         serialized: list[dict[str, object]] = []
         for row in rows:
             item: dict[str, object] = {}

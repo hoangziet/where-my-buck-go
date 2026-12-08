@@ -320,6 +320,8 @@ export interface TraceEntry {
   sql?: string;
   inlinedSql?: string;
   parameters?: string;
+  /** The query the request is about, as opposed to supporting statements. */
+  primary?: boolean;
   data?: Record<string, unknown> | unknown[];
 }
 

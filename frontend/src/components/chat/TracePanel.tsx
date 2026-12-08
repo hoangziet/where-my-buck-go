@@ -111,35 +111,74 @@ function ParametersTable({ rawParams }: { rawParams: string }) {
     );
 }
 
+function SqlEntry({ entry }: { entry: TraceEntry }) {
+    const executed = entry.inlinedSql ?? entry.sql ?? "";
+    const hasTemplate = !!entry.inlinedSql && entry.inlinedSql !== entry.sql;
+    return (
+        <div className="mt-2 flex flex-col gap-2">
+            <SqlBlock sql={executed} tall={entry.primary} />
+            {(hasTemplate || entry.parameters) && (
+                <details className="group/params">
+                    <summary className="cursor-pointer select-none text-[11px] text-muted hover:text-ink">
+                        Template &amp; parameters
+                    </summary>
+                    <div className="mt-2 flex flex-col gap-2">
+                        {hasTemplate && entry.sql && <SqlBlock label="SQL Template" sql={entry.sql} muted />}
+                        {entry.parameters && <ParametersTable rawParams={entry.parameters} />}
+                    </div>
+                </details>
+            )}
+        </div>
+    );
+}
+
+function TraceRow({ entry }: { entry: TraceEntry }) {
+    const isSql = entry.kind === "sql";
+    return (
+        <div className="px-3.5 py-3">
+            <div className="flex items-center gap-2 text-xs font-medium text-ink">
+                <AppIcon name={isSql ? "database" : "check"} size={14} />
+                <span>{isSql && entry.primary ? "Generated query" : entry.title}</span>
+                {isSql && entry.detail && <span className="font-normal text-muted">· {entry.detail}</span>}
+            </div>
+            {!isSql && entry.detail && <p className="mt-1 mb-0 text-xs text-muted">{entry.detail}</p>}
+            {entry.data && <StepDataPreview data={entry.data} />}
+            {isSql && <SqlEntry entry={entry} />}
+        </div>
+    );
+}
+
 export function TracePanel({ entries }: { entries: TraceEntry[] }) {
-    const sqlCount = entries.filter((entry) => entry.kind === "sql").length;
+    const main = entries.filter((entry) => entry.kind !== "sql" || entry.primary);
+    const supporting = entries.filter((entry) => entry.kind === "sql" && !entry.primary);
+    const steps = entries.filter((entry) => entry.kind !== "sql").length;
+    const queries = entries.length - steps;
     return (
         <details className="group rounded-[10px] border border-border bg-surface overflow-hidden">
             <summary className="flex items-center gap-2 px-3.5 py-2.5 text-xs font-medium text-ink-2 cursor-pointer select-none hover:bg-bg">
                 <AppIcon name="sparkle" size={14} className="text-ink" />
                 <span>Steps &amp; SQL</span>
-                <span className="text-muted font-normal tabular-nums">{entries.length - sqlCount} steps · {sqlCount} queries</span>
+                <span className="text-muted font-normal tabular-nums">
+                    {steps} steps · {queries} {queries === 1 ? "query" : "queries"}
+                </span>
             </summary>
             <div className="border-t border-border divide-y divide-border">
-                {entries.map((entry, index) => (
-                    <div key={`${entry.kind}-${index}`} className="px-3.5 py-3">
-                        <div className="flex items-center gap-2 text-xs font-medium text-ink">
-                            <AppIcon name={entry.kind === "sql" ? "database" : "check"} size={14} />
-                            <span>{entry.title}</span>
-                        </div>
-                        {entry.detail && <p className="mt-1 mb-0 text-xs text-muted">{entry.detail}</p>}
-                        {entry.data && <StepDataPreview data={entry.data} />}
-                        {entry.sql && (
-                            <div className="mt-2 flex flex-col gap-2">
-                                {entry.inlinedSql && <SqlBlock label="Executed SQL" sql={entry.inlinedSql} />}
-                                {(!entry.inlinedSql || entry.inlinedSql !== entry.sql) && (
-                                    <SqlBlock label={entry.inlinedSql ? "SQL Template" : undefined} sql={entry.sql} muted={!!entry.inlinedSql} />
-                                )}
-                            </div>
-                        )}
-                        {entry.parameters && <ParametersTable rawParams={entry.parameters} />}
-                    </div>
+                {main.map((entry, index) => (
+                    <TraceRow key={`main-${index}`} entry={entry} />
                 ))}
+                {supporting.length > 0 && (
+                    <details className="group/support">
+                        <summary className="px-3.5 py-2.5 text-xs text-muted cursor-pointer select-none hover:bg-bg hover:text-ink">
+                            {supporting.length} supporting {supporting.length === 1 ? "query" : "queries"}
+                            <span className="ml-1">(row-level security, idempotency, history)</span>
+                        </summary>
+                        <div className="border-t border-border divide-y divide-border bg-bg/40">
+                            {supporting.map((entry, index) => (
+                                <TraceRow key={`support-${index}`} entry={entry} />
+                            ))}
+                        </div>
+                    </details>
+                )}
                 <p className="m-0 px-3.5 py-2.5 text-[11px] text-muted bg-bg">
                     System actions and read-only PostgreSQL queries executed for this request.
                 </p>
