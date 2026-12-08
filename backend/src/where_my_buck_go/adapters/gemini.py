@@ -1,6 +1,8 @@
 """Gemini adapter backed by the official google-genai SDK. A function call is data, never an executable command."""
 
 import re
+import time
+from collections.abc import Callable
 from typing import cast
 
 import httpx
@@ -11,6 +13,8 @@ DEFAULT_MODEL = "gemini-3.1-flash-lite"
 DEFAULT_FALLBACK_MODELS = ("gemini-3.5-flash-lite", "gemini-2.5-flash")
 # Overload, rate-limit and server errors are worth retrying on a different model.
 _FALLBACK_STATUS_CODES = {429, 500, 502, 503, 504}
+# An overloaded model is skipped for this long so later calls go straight to a healthy fallback.
+_COOLDOWN_SECONDS = 60.0
 _MODEL_NAME = re.compile(r"[a-zA-Z0-9_.-]+\Z")
 _MAX_IMAGE_BYTES = 4_000_000
 _TIMEOUT_MS = 20_000
@@ -21,13 +25,16 @@ class GeminiError(Exception):
 
 
 class GeminiClient:
-    def __init__(self, api_key: str, model: str = DEFAULT_MODEL, fallback_models: tuple[str, ...] = ()) -> None:
+    def __init__(self, api_key: str, model: str = DEFAULT_MODEL, fallback_models: tuple[str, ...] = (),
+                 *, clock: Callable[[], float] = time.monotonic) -> None:
         if not api_key:
             raise ValueError("GEMINI_API_KEY is required")
         if not all(_MODEL_NAME.fullmatch(name) for name in (model, *fallback_models)):
             raise ValueError("Invalid Gemini model name")
         self.model = model
         self.fallback_models = tuple(name for name in fallback_models if name != model)
+        self._clock = clock
+        self._cooling_until: dict[str, float] = {}
         self._client = genai.Client(
             api_key=api_key,
             http_options=types.HttpOptions(
@@ -67,23 +74,38 @@ class GeminiClient:
             )),
             temperature=0,
         )
-        models = (self.model, *self.fallback_models)
+        models = self._models_in_order()
         for index, model in enumerate(models):
             last = index == len(models) - 1
             try:
                 response = self._client.models.generate_content(model=model, contents=parts, config=config)
             except errors.APIError as error:
-                if not last and error.code in _FALLBACK_STATUS_CODES:
+                if error.code not in _FALLBACK_STATUS_CODES:
+                    raise GeminiError(f"Gemini returned HTTP {error.code}") from None
+                self._cool_down(model)
+                if not last:
                     continue
                 raise GeminiError(
                     f"Gemini returned HTTP {error.code} after retrying temporary failures"
                 ) from None
             except httpx.TransportError:
+                self._cool_down(model)
                 if not last:
                     continue
                 raise GeminiError("Gemini is unreachable after retrying temporary failures") from None
+            self._cooling_until.pop(model, None)
             return self._function_args(response, name)
         raise AssertionError("unreachable")
+
+    def _models_in_order(self) -> list[str]:
+        """Healthy models first in configured order; cooling models stay as a last resort."""
+        now = self._clock()
+        models = [self.model, *self.fallback_models]
+        healthy = [model for model in models if self._cooling_until.get(model, 0.0) <= now]
+        return healthy + [model for model in models if model not in healthy]
+
+    def _cool_down(self, model: str) -> None:
+        self._cooling_until[model] = self._clock() + _COOLDOWN_SECONDS
 
     @staticmethod
     def _function_args(response: types.GenerateContentResponse, name: str) -> dict[str, object]:

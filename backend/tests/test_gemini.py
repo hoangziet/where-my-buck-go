@@ -282,3 +282,19 @@ def test_fallback_models_from_environment() -> None:
     assert gemini.fallback_models_from_environment(None) == gemini.DEFAULT_FALLBACK_MODELS
     assert gemini.fallback_models_from_environment("") == ()
     assert gemini.fallback_models_from_environment(" a , b ,") == ("a", "b")
+
+
+def test_overloaded_model_is_skipped_during_cooldown_then_retried(monkeypatch: pytest.MonkeyPatch) -> None:
+    models = FlakyModels({"primary"}, 503)
+    fake_sdk(monkeypatch, models, [])
+    now = [0.0]
+    client = GeminiClient("dummy-secret", "primary", ("backup",), clock=lambda: now[0])
+
+    client.call_function("Hi", "classify_message", SCHEMA)
+    client.call_function("Hi", "classify_message", SCHEMA)
+    assert [call["model"] for call in models.calls] == ["primary", "backup", "backup"]
+
+    now[0] = 61.0
+    models.failing = set()
+    client.call_function("Hi", "classify_message", SCHEMA)
+    assert models.calls[-1]["model"] == "primary"
