@@ -243,6 +243,12 @@ test("delete and undo each require their own explicit confirmation", async ({ pa
             }),
         });
     });
+    await page.route(`**/api/transactions/${original.id}`, async (route) => {
+        await route.fulfill({
+            contentType: "application/json",
+            body: JSON.stringify({ ...original, version: 3, deleted: false }),
+        });
+    });
 
     await page.getByRole("button", { name: "Delete entry" }).click();
     const deleteDialog = page.getByRole("dialog", { name: "Delete entry?" });
