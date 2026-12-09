@@ -73,6 +73,30 @@ async function openTransactions(
     await expect(page.getByRole("row", { name: /Coffee/ })).toBeVisible();
 }
 
+test("loads older activity without duplicating entries", async ({ page }) => {
+    await page.route("**/api/auth/me", (route) =>
+        route.fulfill({ contentType: "application/json", body: JSON.stringify({ username: "owner" }) }),
+    );
+    await page.route("**/api/proposals", (route) =>
+        route.fulfill({ contentType: "application/json", body: JSON.stringify({ items: [] }) }),
+    );
+    await page.route("**/api/transactions*", (route) => {
+        const older = new URL(route.request().url()).searchParams.get("cursor") === "older-page";
+        return route.fulfill({
+            contentType: "application/json",
+            body: JSON.stringify(older
+                ? { items: [original, { ...original, id: "older-entry", description: "Older coffee" }] }
+                : { items: [original], nextCursor: "older-page" }),
+        });
+    });
+    await page.goto("/transactions");
+    await expect(page.getByRole("button", { name: "Load older entries" })).toBeVisible();
+    await page.getByRole("button", { name: "Load older entries" }).click();
+    await expect(page.getByRole("row", { name: /Older coffee/ })).toBeVisible();
+    await expect(page.getByRole("row", { name: /coffee/i })).toHaveCount(2);
+    await expect(page.getByRole("button", { name: "Load older entries" })).toHaveCount(0);
+});
+
 test("mutations read the secure production CSRF cookie", async ({ page }) => {
     await page.addInitScript(() => {
         Object.defineProperty(document, "cookie", {

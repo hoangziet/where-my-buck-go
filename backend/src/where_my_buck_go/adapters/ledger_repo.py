@@ -1,12 +1,15 @@
 """PostgreSQL ledger unit of work: row locks, idempotency and owner-scoped reads."""
 
+import base64
+import binascii
 import hashlib
+import json
 from collections.abc import Callable, Sequence
-from datetime import date, datetime
+from datetime import date, datetime, time
 from typing import cast
-from uuid import uuid4
+from uuid import UUID, uuid4
 
-from sqlalchemy import func, insert, select, text, update
+from sqlalchemy import func, insert, select, text, tuple_, update
 from sqlalchemy.engine import Connection, Engine
 from sqlalchemy.engine.row import RowMapping
 
@@ -20,7 +23,13 @@ from where_my_buck_go.adapters.db import (
     transactions,
     users,
 )
-from where_my_buck_go.domain.ledger import LedgerFields, ProposalRecord, TransactionRecord, VersionConflict
+from where_my_buck_go.domain.ledger import (
+    InvalidProposal,
+    LedgerFields,
+    ProposalRecord,
+    TransactionRecord,
+    VersionConflict,
+)
 from where_my_buck_go.domain.money import Money
 from where_my_buck_go.domain.transaction_time import TransactionTime
 from where_my_buck_go.services.debug_trace import primary_sql
@@ -211,6 +220,48 @@ class PostgresLedgerStore(LedgerStore):
                 transactions.c.occurred_date.desc(), transactions.c.occurred_time.desc(),
             ).limit(200)).mappings().all()
         return [_transaction(row) for row in rows]
+
+    def list_transactions_page(self, owner: str, cursor: str | None) -> tuple[list[TransactionRecord], str | None]:
+        """Keyset page ordered by local date, local time and ID, newest first."""
+        position: tuple[date, time, str] | None = None
+        if cursor is not None:
+            try:
+                if len(cursor) > 256:
+                    raise ValueError
+                decoded = base64.urlsafe_b64decode(cursor.encode("ascii"))
+                values = json.loads(decoded)
+                if not isinstance(values, list) or len(values) != 3 or not all(isinstance(v, str) for v in values):
+                    raise ValueError
+                position = (date.fromisoformat(values[0]), time.fromisoformat(values[1]), str(UUID(values[2])))
+                if self._encode_cursor(*position) != cursor:
+                    raise ValueError
+            except (ValueError, UnicodeError, binascii.Error, TypeError) as error:
+                raise InvalidProposal("Invalid transaction cursor") from error
+        salary_visible = self._salary_visible(owner)
+        with owner_connection(self.engine, owner) as conn:
+            statement = select(transactions).where(
+                transactions.c.owner_id == owner, transactions.c.deleted_at.is_(None),
+            )
+            if not salary_visible:
+                statement = statement.where(transactions.c.category != "salary")
+            if position is not None:
+                statement = statement.where(
+                    tuple_(transactions.c.occurred_date, transactions.c.occurred_time, transactions.c.id) < position
+                )
+            rows = conn.execute(statement.order_by(
+                transactions.c.occurred_date.desc(), transactions.c.occurred_time.desc(), transactions.c.id.desc(),
+            ).limit(201)).mappings().all()
+        page = rows[:200]
+        next_cursor = (
+            self._encode_cursor(page[-1]["occurred_date"], page[-1]["occurred_time"], page[-1]["id"])
+            if len(rows) > 200 else None
+        )
+        return [_transaction(row) for row in page], next_cursor
+
+    @staticmethod
+    def _encode_cursor(occurred_date: date, occurred_time: time, identifier: str) -> str:
+        values = [occurred_date.isoformat(), occurred_time.isoformat(), identifier]
+        return base64.urlsafe_b64encode(json.dumps(values, separators=(",", ":")).encode()).decode()
 
     def read_evidence(self, owner: str, identifier: str) -> EvidenceRecord | None:
         with owner_connection(self.engine, owner) as conn:

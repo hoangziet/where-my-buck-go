@@ -55,9 +55,11 @@ Gemini translates financial questions into read-only PostgreSQL queries that the
 ### Core capabilities
 
 - Record Money In and Money Out through web chat, a personal Telegram bot, or a single Moment/Receipt photo.
+- Sign in with a bootstrapped username/password or a verified Google account. Google sign-in creates a separate owner-scoped account on first use.
 - Ask questions in natural language and get concise summary-first or detailed answers backed by guarded, inspectable Text-to-SQL.
 - Preview and confirm creates, edits, soft deletes, and undo operations.
 - Browse Activity across `List`, `Calendar`, and `Moments` views, unlock `Salary` entries with a 6-digit PIN, and export filtered views to CSV.
+- Load older Activity entries in 200-entry pages. Filters, visible totals, and CSV export apply to entries loaded so far.
 - Install it as a standalone PWA on iOS, or use it in any browser.
 - Run locally with Docker Compose or use the deployed AWS application.
 
@@ -100,7 +102,7 @@ More on the product and its safety rules: [SRD](docs/SRD.md). Contributor conven
 
 ## Safety model
 
-- No public registration; the owner account is bootstrapped by an operator.
+- Password accounts are bootstrapped by an operator; Google sign-in accepts verified Google emails and creates owner-scoped accounts on first use. There is no password registration endpoint.
 - Model output is untrusted: it can never mutate data or confirm a ledger change, and generated Q&A SQL is AST-validated and executed inside a read-only, RLS-isolated transaction.
 - Mutating requests require authentication, CSRF protection, idempotency keys, and version checks.
 - Receipt and chat content are private evidence; never commit real financial records or credentials.
