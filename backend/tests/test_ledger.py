@@ -16,7 +16,14 @@ from sqlalchemy import create_engine, insert, text
 from sqlalchemy.engine import Engine
 
 from where_my_buck_go.adapters.auth_repo import PostgresAuthStore
-from where_my_buck_go.adapters.db import engine_for, install_row_level_security, metadata, owner_connection, users
+from where_my_buck_go.adapters.db import (
+    engine_for,
+    install_row_level_security,
+    metadata,
+    owner_connection,
+    transactions,
+    users,
+)
 from where_my_buck_go.adapters.gemini import GeminiError
 from where_my_buck_go.adapters.history_repo import PostgresHistoryStore
 from where_my_buck_go.adapters.ledger_repo import PostgresLedgerStore
@@ -104,6 +111,38 @@ def create_and_confirm(client: FlaskClient, csrf: str) -> tuple[str, str]:
                             headers=headers(csrf))
     assert confirmed.status_code == 200
     return proposal_id, confirmed.json["transaction"]["id"]
+
+
+def test_transaction_pages_are_stable_and_owner_scoped(
+    ledger_client: tuple[FlaskClient, str, FlaskClient, str],
+) -> None:
+    client, _, other, _ = ledger_client
+    engine: Engine = client.application.extensions["test_engine"]
+    with engine.begin() as conn:
+        owner_id = conn.execute(users.select().where(users.c.username == "owner")).mappings().one()["id"]
+        other_id = conn.execute(users.select().where(users.c.username == "other")).mappings().one()["id"]
+        created_at = datetime.now(timezone.utc)
+        conn.execute(insert(transactions), [
+            {
+                "id": str(uuid4()), "owner_id": owner_id if index < 205 else other_id,
+                "version": 1, "amount": 1000, "currency": "VND", "direction": "expense",
+                "description": f"Entry {index}", "category": "other",
+                "occurred_date": datetime(2026, 11, 9).date(),
+                "occurred_time": datetime(2026, 11, 9, 18, 36).time(),
+                "period": "tối", "time_source": "explicit", "created_at": created_at,
+            }
+            for index in range(206)
+        ])
+    first = client.get("/api/transactions")
+    assert first.status_code == 200, first.json
+    assert len(first.json["items"]) == 200
+    assert isinstance(first.json["nextCursor"], str)
+    second = client.get("/api/transactions", query_string={"cursor": first.json["nextCursor"]})
+    assert second.status_code == 200 and len(second.json["items"]) == 5
+    assert "nextCursor" not in second.json
+    assert len({item["id"] for response in (first, second) for item in response.json["items"]}) == 205
+    assert len(other.get("/api/transactions").json["items"]) == 1
+    assert client.get("/api/transactions?cursor=not-a-cursor").status_code == 400
 
 
 def test_preview_confirm_evidence_and_replay(ledger_client: tuple[FlaskClient, str, FlaskClient, str]) -> None:

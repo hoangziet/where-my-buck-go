@@ -36,7 +36,7 @@ import {
 } from "@/components/transactions/table";
 import * as api from "@/lib/api";
 import type { Category, ProposalDto, TransactionDto } from "@/lib/api";
-import { ApiError, CATEGORY_LABELS, TRANSACTIONS_PAGE_LIMIT } from "@/lib/api";
+import { ApiError, CATEGORY_LABELS } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { useSalaryAutoLock } from "@/lib/use-salary-auto-lock";
 import { appLocalISODate, appLocalTime, formatVND, formatVNDSigned } from "@/lib/format";
@@ -83,6 +83,8 @@ function TransactionsPageInner() {
     const [includeReceiptsInMoments, setIncludeReceiptsInMoments] = useState(false);
 
     const [items, setItems] = useState<TransactionDto[]>([]);
+    const [nextCursor, setNextCursor] = useState<string | null>(null);
+    const [loadingMore, setLoadingMore] = useState(false);
     const [pendingDrafts, setPendingDrafts] = useState<ProposalDto[]>([]);
     const [draftConfirmState, setDraftConfirmState] = useState<ConfirmState>({});
     const draftKeys = useRef(new Map<string, string>());
@@ -117,6 +119,7 @@ function TransactionsPageInner() {
             .then(([txRes, draftRes]) => {
                 if (!active) return;
                 setItems(txRes.items);
+                setNextCursor(txRes.nextCursor ?? null);
                 setPendingDrafts(draftRes.items);
             })
             .catch((err) => {
@@ -129,6 +132,24 @@ function TransactionsPageInner() {
             active = false;
         };
     }, [salaryUnlocked]);
+
+    async function loadMore() {
+        if (!nextCursor || loadingMore) return;
+        setLoadingMore(true);
+        setError(null);
+        try {
+            const page = await api.listTransactions(nextCursor);
+            setItems((previous) => {
+                const known = new Set(previous.map((item) => item.id));
+                return [...previous, ...page.items.filter((item) => !known.has(item.id))];
+            });
+            setNextCursor(page.nextCursor ?? null);
+        } catch (err) {
+            setError(err instanceof Error ? err.message : "Failed to load more activity");
+        } finally {
+            setLoadingMore(false);
+        }
+    }
 
     function draftActionKey(action: "confirm" | "discard", id: string): string {
         const k = `${action}:${id}`;
@@ -271,6 +292,7 @@ function TransactionsPageInner() {
         try {
             const res = await api.listTransactions();
             setItems(res.items);
+            setNextCursor(res.nextCursor ?? null);
         } catch {
             /* best-effort refresh */
         }
@@ -708,9 +730,9 @@ function TransactionsPageInner() {
 
             {error && <p role="alert" className="m-0 text-sm text-danger">{error}</p>}
 
-            {!loading && items.length === TRANSACTIONS_PAGE_LIMIT && flowTab !== "pending" && (
+            {!loading && nextCursor && flowTab !== "pending" && (
                 <p className="m-0 text-xs text-muted">
-                    Showing the latest {TRANSACTIONS_PAGE_LIMIT} entries.
+                    Showing the latest {items.length} entries. Filters, totals, and CSV export cover loaded entries only.
                 </p>
             )}
 
@@ -1160,6 +1182,19 @@ function TransactionsPageInner() {
                         </>
                     )}
                 </>
+            )}
+
+            {flowTab !== "pending" && nextCursor && !loading && (
+                <div className="flex justify-center">
+                    <button
+                        type="button"
+                        onClick={() => void loadMore()}
+                        disabled={loadingMore}
+                        className="min-h-11 rounded-[6px] border border-border-input bg-surface px-5 text-sm font-medium text-ink hover:bg-bg disabled:opacity-50 cursor-pointer"
+                    >
+                        {loadingMore ? "Loading…" : "Load older entries"}
+                    </button>
+                </div>
             )}
 
             {lastDeleted && (

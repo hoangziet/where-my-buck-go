@@ -174,12 +174,13 @@ export interface TransactionDto {
   evidence?: EvidenceReference[];
 }
 
-// Matches the backend's list_transactions() cap (ledger_repo.py); not returned by the API itself,
-// so this must stay in sync with the server-side LIMIT.
-export const TRANSACTIONS_PAGE_LIMIT = 200;
+export interface TransactionPage {
+  items: TransactionDto[];
+  nextCursor?: string;
+}
 
-export function listTransactions(): Promise<{ items: TransactionDto[] }> {
-  return request("/api/transactions");
+export function listTransactions(cursor?: string): Promise<TransactionPage> {
+  return request(`/api/transactions${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`);
 }
 
 export function getTransaction(id: string): Promise<TransactionDto & { evidenceIds: string[] }> {

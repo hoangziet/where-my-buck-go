@@ -78,6 +78,14 @@ transactions = Table(
     Column("created_at", DateTime(timezone=True), nullable=False),
 )
 Index("ix_transactions_owner_date", transactions.c.owner_id, transactions.c.occurred_date)
+Index(
+    "ix_transactions_owner_page",
+    transactions.c.owner_id,
+    transactions.c.occurred_date.desc(),
+    transactions.c.occurred_time.desc(),
+    transactions.c.id.desc(),
+    postgresql_where=transactions.c.deleted_at.is_(None),
+)
 
 transaction_revisions = Table(
     "transaction_revisions", metadata,
