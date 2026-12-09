@@ -66,6 +66,7 @@ class LedgerStore(Protocol):
     def list_proposals(self, owner: str) -> list[ProposalRecord]: ...
     def read_transaction(self, owner: str, identifier: str) -> TransactionRecord | None: ...
     def list_transactions(self, owner: str) -> list[TransactionRecord]: ...
+    def list_transactions_page(self, owner: str, cursor: str | None) -> tuple[list[TransactionRecord], str | None]: ...
     def read_evidence(self, owner: str, identifier: str) -> EvidenceRecord | None: ...
     def list_evidence(self, owner: str, *, proposal_id: str | None = None,
                       transaction_id: str | None = None) -> list[str]: ...
@@ -407,7 +408,7 @@ class LedgerService:
             prev_start = prev_end - (span - timedelta(days=1))
         previous_totals = self.store.aggregate(owner, prev_start, prev_end)
 
-        all_txs = self.list_transactions_with_evidence(owner)
+        all_txs, _ = self.list_transactions_with_evidence(owner)
         recent_moments: list[dict[str, object]] = []
         for tx in all_txs:
             ev_items = tx.get("evidence")
@@ -435,8 +436,9 @@ class LedgerService:
             "recentMoments": recent_moments,
         }
 
-    def list_transactions_with_evidence(self, owner: str) -> list[dict[str, object]]:
-        txs = self.store.list_transactions(owner)
+    def list_transactions_with_evidence(self, owner: str, cursor: str | None = None
+                                        ) -> tuple[list[dict[str, object]], str | None]:
+        txs, next_cursor = self.store.list_transactions_page(owner, cursor)
         tx_ids = [t.id for t in txs]
         batch = self.store.list_evidence_batch(owner, tx_ids)
         items: list[dict[str, object]] = []
@@ -447,7 +449,7 @@ class LedgerService:
                 "evidenceIds": [e["id"] for e in ev_list],
                 "evidence": ev_list,
             })
-        return items
+        return items, next_cursor
 
     def transactions_by_ids_with_evidence(self, owner: str, identifiers: list[str]) -> list[dict[str, object]]:
         if not identifiers:

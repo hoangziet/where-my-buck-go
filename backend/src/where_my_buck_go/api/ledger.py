@@ -133,7 +133,9 @@ def ledger_blueprint(
 
     @api.route("/transactions", methods=["GET"])
     def transactions() -> Response:
-        return jsonify(items=service.list_transactions_with_evidence(owner()))
+        cursor = request.args.get("cursor")
+        items, next_cursor = service.list_transactions_with_evidence(owner(), cursor)
+        return jsonify(items=items, **({"nextCursor": next_cursor} if next_cursor else {}))
 
     @api.route("/reports/summary", methods=["GET"])
     def reports_summary() -> tuple[Response, int] | Response:
