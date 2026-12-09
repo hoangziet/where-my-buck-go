@@ -209,7 +209,11 @@ def install_row_level_security(conn: Connection) -> None:
         f"DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '{APP_ROLE}') "
         f"THEN CREATE ROLE {APP_ROLE} NOLOGIN; END IF; END $$"
     )
-    conn.exec_driver_sql(f"GRANT {APP_ROLE} TO CURRENT_USER")
+    # On RDS the application login is created by the bootstrap user, so the
+    # migrator can be a member without having ADMIN OPTION to re-grant it.
+    if not conn.execute(text("SELECT pg_has_role(current_user, :role, 'MEMBER')"),
+                        {"role": APP_ROLE}).scalar_one():
+        conn.exec_driver_sql(f"GRANT {APP_ROLE} TO CURRENT_USER")
     schema: str = conn.execute(text("SELECT current_schema()")).scalar_one()
     conn.exec_driver_sql(f"GRANT USAGE ON SCHEMA {conn.dialect.identifier_preparer.quote(schema)} TO {APP_ROLE}")
     for table in (*OWNER_TABLES, transaction_revisions):
