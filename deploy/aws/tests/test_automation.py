@@ -3,6 +3,7 @@
 import importlib.util
 import json
 from pathlib import Path
+from unittest.mock import Mock
 
 import pytest
 
@@ -52,6 +53,34 @@ def test_recovery_rejects_live_database_before_accessing_aws():
     with pytest.raises(ValueError, match='separate target'):
         runtime.restore_archive(Path('/unused'), {'database_host': 'live-db'},
                                 None, 'backup/key', 'live-db', 'restore')
+
+
+def test_database_bootstrap_grants_app_membership_to_migrator(monkeypatch, tmp_path):
+    import psycopg
+
+    monkeypatch.setattr(runtime, 'ROOT', tmp_path)
+    connection = Mock()
+    connection.__enter__ = Mock(return_value=connection)
+    connection.__exit__ = Mock(return_value=False)
+    connection.execute.return_value.fetchone.return_value = (1,)
+    monkeypatch.setattr(psycopg, 'connect', lambda **kwargs: connection)
+    monkeypatch.setattr(runtime, 'parameter', lambda session, name: {
+        'DB_USER': 'wmbg_migrator' if name.endswith('/migration') else 'wmbg_app',
+        'DB_PASSWORD': 'test-only',
+    })
+    session = Mock()
+    session.client.return_value.get_secret_value.return_value = {
+        'SecretString': json.dumps({'username': 'master', 'password': 'test-only'})
+    }
+
+    runtime.initialize_database({
+        'project': 'wmbg', 'database_host': 'test-host', 'database_name': 'test-db',
+        'database_secret': 'test-secret',
+    }, session)
+
+    statements = [statement.as_string() if hasattr(statement, 'as_string') else statement
+                  for statement, *_ in (call.args for call in connection.execute.call_args_list)]
+    assert 'GRANT "wmbg_app" TO "wmbg_migrator"' in statements
 
 
 def test_saved_plan_is_bound_to_aws_account(tmp_path, monkeypatch):

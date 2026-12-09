@@ -118,6 +118,11 @@ def initialize_database(manifest, session):
                     sql.Identifier(name), sql.Literal(credentials['DB_PASSWORD'])))
         connection.execute(sql.SQL('GRANT {} TO {}').format(sql.Identifier(migration['DB_USER']),
                                                             sql.Identifier(master['username'])))
+        # PostgreSQL 16+ requires ADMIN OPTION to grant a role. The bootstrap
+        # account owns the app login; give the migrator membership here rather
+        # than requiring elevated role administration during schema migrations.
+        connection.execute(sql.SQL('GRANT {} TO {}').format(sql.Identifier(app['DB_USER']),
+                                                            sql.Identifier(migration['DB_USER'])))
         connection.execute(sql.SQL('ALTER SCHEMA public OWNER TO {}').format(sql.Identifier(migration['DB_USER'])))
         connection.execute('REVOKE CREATE ON SCHEMA public FROM PUBLIC')
         connection.execute(sql.SQL('GRANT USAGE ON SCHEMA public TO {}').format(sql.Identifier(app['DB_USER'])))
