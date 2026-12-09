@@ -120,7 +120,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   return (
     <AuthContext.Provider value={{
       username,
-      salaryUnlocked: salary.salaryUnlockedUntil !== null,
+      salaryUnlocked: Boolean(salary.salaryUnlockedUntil),
       salaryPinSet: salary.salaryPinSet,
       salaryUnlockedUntil: salary.salaryUnlockedUntil,
       loading, sessionExpired, login, logout, invalidate, setSalaryPin, unlockSalary, lockSalary,
@@ -131,7 +131,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 }
 
 function salaryStatus(status: api.SalaryLockStatus): api.SalaryLockStatus {
-  return { salaryPinSet: status.salaryPinSet, salaryUnlockedUntil: status.salaryUnlockedUntil };
+  return { salaryPinSet: Boolean(status.salaryPinSet), salaryUnlockedUntil: status.salaryUnlockedUntil ?? null };
 }
 
 export function useAuth(): AuthState {
