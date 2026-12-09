@@ -11,12 +11,14 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
-    "lucide-react": "^1.72.0",
+    "@iconify/react": "^6.0.5",
     "next": "16.4.6",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "sql-formatter": "15.9.1"
   },
   "devDependencies": {
+    "@iconify-json/mdi": "1.2.3",
     "@playwright/test": "^1.65.0",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^20",
@@ -29,7 +31,7 @@
   },
   "overrides": {
     "@typescript-eslint/typescript-estree": {
-      "minimatch": "11.0.1"
+      "minimatch": "11.0.10"
     }
   }
 }

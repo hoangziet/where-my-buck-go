@@ -193,7 +193,9 @@ def test_http_cookie_csrf_permissions_and_revocation(setup: tuple[AuthService, M
     assert "HttpOnly" in response.headers.getlist("Set-Cookie")[0]
     assert "SameSite=Strict" in response.headers.getlist("Set-Cookie")[0]
     assert response.headers["Cache-Control"] == "no-store"
-    assert client.get("/api/auth/me").json == {"username": "owner", "salaryModeEnabled": False}
+    assert client.get("/api/auth/me").json == {
+        "username": "owner", "salaryPinSet": False, "salaryUnlockedUntil": None,
+    }
     assert client.post("/api/auth/login", json={"username": "owner", "password": "bad"}).status_code == 403
     assert client.post("/api/auth/logout").status_code == 403
     assert client.post("/api/auth/logout", headers={"X-CSRF-Token": "wrong"}).status_code == 403
@@ -307,7 +309,7 @@ def test_google_auth_routes(setup: tuple[AuthService, MemoryAuthStore]) -> None:
     # Callback with valid state succeeds
     good_cb = client.get(f"/api/auth/google/callback?code=mock-code&state={state}")
     assert good_cb.status_code == 302
-    assert good_cb.headers["Location"] == "/dashboard"
+    assert good_cb.headers["Location"] == "/chat"
     cb_cookies = good_cb.headers.get_all("Set-Cookie")
     assert any("wmbg_session=" in c for c in cb_cookies)
 

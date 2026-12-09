@@ -1,6 +1,8 @@
 """PostgreSQL engine and schema."""
 
 import os
+from collections.abc import Iterator
+from contextlib import contextmanager
 
 from sqlalchemy import (
     JSON,
@@ -21,8 +23,9 @@ from sqlalchemy import (
     UniqueConstraint,
     create_engine,
     event,
+    text,
 )
-from sqlalchemy.engine import Engine
+from sqlalchemy.engine import Connection, Engine
 
 metadata = MetaData()
 
@@ -32,7 +35,10 @@ users = Table(
     Column("username", String(128), nullable=False, unique=True),
     Column("password_hash", String(512), nullable=False),
     Column("created_at", DateTime(timezone=True), nullable=False),
-    Column("salary_mode_enabled", Boolean, nullable=False, default=False, server_default="false"),
+    Column("salary_pin_hash", String(512), nullable=True),
+    Column("salary_unlocked_until", DateTime(timezone=True), nullable=True),
+    Column("salary_pin_failures", Integer, nullable=False, default=0, server_default="0"),
+    Column("salary_pin_blocked_until", DateTime(timezone=True), nullable=True),
 )
 
 sessions = Table(
@@ -122,6 +128,7 @@ evidence = Table(
     Column("storage_key", String(36), nullable=False, unique=True),
     Column("sha256_digest", LargeBinary(32), nullable=False),
     Column("kind", String(10), nullable=False),
+    Column("image_kind", String(16)),
 )
 Index("ix_evidence_owner_transaction", evidence.c.owner_id, evidence.c.transaction_id)
 
@@ -165,6 +172,7 @@ chat_messages = Table(
     Column("role", String(10), nullable=False),
     Column("text", String(2000), nullable=False),
     Column("evidence_id", String(36), ForeignKey("evidence.id")),
+    Column("referenced_transaction_ids", JSON),
     Column("debug_trace", JSON),
     Column("created_at", DateTime(timezone=True), nullable=False),
 )
@@ -180,6 +188,50 @@ pinned_queries = Table(
     Column("created_at", DateTime(timezone=True), nullable=False),
 )
 Index("ix_pinned_queries_owner", pinned_queries.c.owner_id)
+
+
+APP_ROLE = "wmbg_app"
+OWNER_TABLES = (transactions, proposals, evidence, idempotency, chats, chat_messages, pinned_queries)
+_OWNER_MATCH = "owner_id = current_setting('app.user_id', true)"
+
+
+def install_row_level_security(conn: Connection) -> None:
+    """Create the RLS role, grants and owner policies for the tables in the current schema."""
+    conn.exec_driver_sql(
+        f"DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '{APP_ROLE}') "
+        f"THEN CREATE ROLE {APP_ROLE} NOLOGIN; END IF; END $$"
+    )
+    conn.exec_driver_sql(f"GRANT {APP_ROLE} TO CURRENT_USER")
+    schema: str = conn.execute(text("SELECT current_schema()")).scalar_one()
+    conn.exec_driver_sql(f"GRANT USAGE ON SCHEMA {conn.dialect.identifier_preparer.quote(schema)} TO {APP_ROLE}")
+    for table in (*OWNER_TABLES, transaction_revisions):
+        conn.exec_driver_sql(f"GRANT SELECT, INSERT, UPDATE, DELETE ON {table.name} TO {APP_ROLE}")
+        conn.exec_driver_sql(f"ALTER TABLE {table.name} ENABLE ROW LEVEL SECURITY")
+    for table in OWNER_TABLES:
+        conn.exec_driver_sql(
+            f"CREATE POLICY owner_isolation ON {table.name} USING ({_OWNER_MATCH}) WITH CHECK ({_OWNER_MATCH})"
+        )
+    # Revisions have no owner column; they are visible only through a visible parent transaction.
+    conn.exec_driver_sql(
+        "CREATE POLICY owner_isolation ON transaction_revisions USING "
+        "(EXISTS (SELECT 1 FROM transactions t WHERE t.id = transaction_revisions.transaction_id))"
+    )
+
+
+def remove_row_level_security(conn: Connection) -> None:
+    for table in (*OWNER_TABLES, transaction_revisions):
+        conn.exec_driver_sql(f"DROP POLICY IF EXISTS owner_isolation ON {table.name}")
+        conn.exec_driver_sql(f"ALTER TABLE {table.name} DISABLE ROW LEVEL SECURITY")
+        conn.exec_driver_sql(f"REVOKE ALL ON {table.name} FROM {APP_ROLE}")
+
+
+@contextmanager
+def owner_connection(engine: Engine, owner: str, *, write: bool = False) -> Iterator[Connection]:
+    """A transaction that runs as the RLS role and can only see or change ``owner``'s rows."""
+    with (engine.begin() if write else engine.connect()) as conn:
+        conn.execute(text("SELECT set_config('app.user_id', :owner, true)"), {"owner": owner})
+        conn.exec_driver_sql(f"SET LOCAL ROLE {APP_ROLE}")
+        yield conn
 
 
 def engine_for(url: str, *, connect_args: dict[str, str] | None = None) -> Engine:

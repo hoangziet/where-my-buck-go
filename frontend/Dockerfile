@@ -24,6 +24,8 @@ COPY --from=build /app/package-lock.json ./package-lock.json
 RUN npm ci --omit=dev --omit=optional
 COPY --from=build /app/.next ./.next
 COPY --from=build /app/public ./public
+# next start reads runtime options such as the API proxy timeout from this plain-JS config.
+COPY --from=build /app/next.config.mjs ./next.config.mjs
 
 EXPOSE 3000
 

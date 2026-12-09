@@ -3,9 +3,15 @@
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal
+from zoneinfo import ZoneInfo
 
 from where_my_buck_go.domain.money import Money
-from where_my_buck_go.domain.transaction_time import TransactionTime, resolve_transaction_time
+from where_my_buck_go.domain.transaction_time import (
+    LOCAL_ZONE,
+    TimeSource,
+    TransactionTime,
+    resolve_transaction_time,
+)
 
 Direction = Literal["income", "expense"]
 Operation = Literal["create", "edit", "delete", "undo"]
@@ -14,6 +20,11 @@ Category = Literal[
 ]
 CATEGORIES: tuple[Category, ...] = (
     "food_drink", "transport", "bills", "shopping", "entertainment", "housing", "income", "salary", "other",
+)
+
+
+SALARY_MANUAL_ONLY = (
+    "Salary can only be added by hand. Open Activity, unlock Salary with your PIN, then use Add entry."
 )
 
 
@@ -68,20 +79,36 @@ class ProposalRecord:
 
 
 def intake_fields(
-    amount: object, currency: str, direction: str, description: str, category: str,
-    date_text: str | None, period: str | None, time_text: str | None, received_at: datetime,
+    amount: object,
+    currency: str,
+    direction: str,
+    description: str,
+    category: str,
+    date_text: str | None,
+    period: str | None,
+    time_text: str | None,
+    received_at: datetime,
+    *,
+    zone: ZoneInfo = LOCAL_ZONE,
+    time_source: TimeSource | None = None,
+    default_missing_date: bool = False,
 ) -> LedgerFields:
     if direction not in ("income", "expense"):
         raise InvalidProposal("Direction must be income or expense")
-    if direction == "income":
-        selected: Direction = "income"
-    else:
-        selected = "expense"
+    selected: Direction = "income" if direction == "income" else "expense"
     if category not in CATEGORIES:
         raise InvalidProposal("Category must be one of " + ", ".join(CATEGORIES))
     money = None if amount is None or amount == "" else Money.parse(amount, currency)
-    return LedgerFields(money, selected, description,
-                        resolve_transaction_time(date_text, period, time_text, received_at), category)
+    occurred = resolve_transaction_time(
+        date_text,
+        period,
+        time_text,
+        received_at,
+        zone=zone,
+        time_source=time_source,
+        default_missing_date=default_missing_date,
+    )
+    return LedgerFields(money, selected, description.strip(), occurred, category)
 
 
 def confirmable(proposal: ProposalRecord, target: TransactionRecord | None) -> None:

@@ -233,3 +233,68 @@ def test_rejects_unsupported_image_before_network(monkeypatch: pytest.MonkeyPatc
     with pytest.raises(ValueError):
         client.call_function("Read image", "classify_message", SCHEMA, image=b"example", mime_type="image/gif")
     assert models.calls == []
+
+
+class FlakyModels(FakeModels):
+    """Fails with the given HTTP code for the listed models and answers on any other model."""
+
+    def __init__(self, failing: set[str], code: int) -> None:
+        super().__init__(function_response({"kind": "greeting"}))
+        self.failing = failing
+        self.code = code
+
+    def generate_content(self, **kwargs: Any) -> object:
+        self.calls.append(kwargs)
+        if kwargs["model"] in self.failing:
+            raise errors.ServerError(self.code, {"error": {"message": "overloaded"}})
+        return self.response
+
+
+def test_overloaded_model_falls_back_to_the_next_model(monkeypatch: pytest.MonkeyPatch) -> None:
+    models = FlakyModels({"primary"}, 503)
+    fake_sdk(monkeypatch, models, [])
+
+    result = GeminiClient("dummy-secret", "primary", ("backup",)).call_function("Hi", "classify_message", SCHEMA)
+
+    assert result == {"kind": "greeting"}
+    assert [call["model"] for call in models.calls] == ["primary", "backup"]
+
+
+def test_fallback_reports_the_last_failure_when_every_model_is_down(monkeypatch: pytest.MonkeyPatch) -> None:
+    models = FlakyModels({"primary", "backup"}, 503)
+    fake_sdk(monkeypatch, models, [])
+
+    with pytest.raises(GeminiError, match="HTTP 503"):
+        GeminiClient("dummy-secret", "primary", ("backup",)).call_function("Hi", "classify_message", SCHEMA)
+    assert len(models.calls) == 2
+
+
+def test_client_errors_do_not_fall_back(monkeypatch: pytest.MonkeyPatch) -> None:
+    models = FakeModels(error=errors.ClientError(400, {"error": {"message": "bad request"}}))
+    fake_sdk(monkeypatch, models, [])
+
+    with pytest.raises(GeminiError, match="HTTP 400"):
+        GeminiClient("dummy-secret", "primary", ("backup",)).call_function("Hi", "classify_message", SCHEMA)
+    assert len(models.calls) == 1
+
+
+def test_fallback_models_from_environment() -> None:
+    assert gemini.fallback_models_from_environment(None) == gemini.DEFAULT_FALLBACK_MODELS
+    assert gemini.fallback_models_from_environment("") == ()
+    assert gemini.fallback_models_from_environment(" a , b ,") == ("a", "b")
+
+
+def test_overloaded_model_is_skipped_during_cooldown_then_retried(monkeypatch: pytest.MonkeyPatch) -> None:
+    models = FlakyModels({"primary"}, 503)
+    fake_sdk(monkeypatch, models, [])
+    now = [0.0]
+    client = GeminiClient("dummy-secret", "primary", ("backup",), clock=lambda: now[0])
+
+    client.call_function("Hi", "classify_message", SCHEMA)
+    client.call_function("Hi", "classify_message", SCHEMA)
+    assert [call["model"] for call in models.calls] == ["primary", "backup", "backup"]
+
+    now[0] = 61.0
+    models.failing = set()
+    client.call_function("Hi", "classify_message", SCHEMA)
+    assert models.calls[-1]["model"] == "primary"

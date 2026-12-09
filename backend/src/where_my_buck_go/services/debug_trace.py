@@ -9,6 +9,7 @@ from typing import Any
 
 TraceEntry = dict[str, Any]
 _CURRENT_TRACE: ContextVar["DebugTrace | None"] = ContextVar("debug_trace", default=None)
+_PRIMARY_SQL: ContextVar[bool] = ContextVar("primary_sql", default=False)
 _MAX_ENTRIES = 60
 _MAX_SQL_LENGTH = 2400
 
@@ -56,7 +57,7 @@ class DebugTrace:
                     elif isinstance(v, (bytes, bytearray)):
                         rep = f"<bytes {len(v)}b>"
                     else:
-                        rep = f"'{v}'"
+                        rep = "'" + str(v).replace("'", "''") + "'"
                     inlined_raw = inlined_raw.replace(f"%({k})s", rep)
                 inlined = re.sub(r"\s+", " ", inlined_raw).strip()
                 if len(inlined) > _MAX_SQL_LENGTH:
@@ -75,6 +76,10 @@ class DebugTrace:
             "detail": detail,
             "sql": normalized,
         }
+        if _PRIMARY_SQL.get():
+            # The query the request is about (e.g. generated text-to-SQL), as opposed to
+            # supporting statements such as RLS setup, idempotency and history writes.
+            entry["primary"] = True
         if inlined and inlined != normalized:
             entry["inlinedSql"] = inlined
         if params_str:
@@ -116,3 +121,13 @@ def record_sql(statement: str, parameters: object = None) -> None:
     trace = _CURRENT_TRACE.get()
     if trace is not None:
         trace.add_sql(statement, parameters)
+
+
+@contextmanager
+def primary_sql() -> Iterator[None]:
+    """Mark SQL executed inside this block as the main query of the request."""
+    token = _PRIMARY_SQL.set(True)
+    try:
+        yield
+    finally:
+        _PRIMARY_SQL.reset(token)

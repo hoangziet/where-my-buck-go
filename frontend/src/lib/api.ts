@@ -25,7 +25,13 @@ export function setSessionExpiredHandler(handler: (() => void) | null): void {
 
 async function request<T>(
   path: string,
-  options: { method?: string; body?: unknown; headers?: Record<string, string>; idempotencyKey?: string } = {},
+  options: {
+    method?: string;
+    body?: unknown;
+    headers?: Record<string, string>;
+    idempotencyKey?: string;
+    keepalive?: boolean;
+  } = {},
 ): Promise<T> {
   const method = options.method ?? "GET";
   const headers: Record<string, string> = { ...options.headers };
@@ -40,6 +46,7 @@ async function request<T>(
       method,
       headers,
       credentials: "include",
+      keepalive: options.keepalive,
       body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
     });
   } catch {
@@ -54,9 +61,14 @@ async function request<T>(
   return data as T;
 }
 
-export interface Me {
+export interface SalaryLockStatus {
+  salaryPinSet: boolean;
+  /** ISO time the salary unlock window closes, or null while salary entries are locked. */
+  salaryUnlockedUntil: string | null;
+}
+
+export interface Me extends SalaryLockStatus {
   username: string;
-  salaryModeEnabled: boolean;
 }
 
 export function login(username: string, password: string): Promise<{ username: string; csrfToken: string }> {
@@ -71,8 +83,17 @@ export function me(): Promise<Me> {
   return request("/api/auth/me");
 }
 
-export function setSalaryMode(enabled: boolean): Promise<{ salaryModeEnabled: boolean }> {
-  return request("/api/settings/salary-mode", { method: "PUT", body: { enabled } });
+export function setSalaryPin(pin: string, currentPin?: string): Promise<SalaryLockStatus> {
+  return request("/api/salary/pin", { method: "PUT", body: { pin, currentPin } });
+}
+
+export function unlockSalary(pin: string): Promise<SalaryLockStatus> {
+  return request("/api/salary/unlock", { method: "POST", body: { pin } });
+}
+
+export function lockSalary(): Promise<SalaryLockStatus> {
+  // keepalive lets the lock finish even when it is sent while the tab is closing.
+  return request("/api/salary/lock", { method: "POST", keepalive: true });
 }
 
 export function changePassword(currentPassword: string, newPassword: string): Promise<{ ok: boolean }> {
@@ -128,9 +149,12 @@ export const CATEGORY_LABELS: Record<Category, string> = {
   other: "Other",
 };
 
+export type ImageKind = "moment" | "receipt";
+
 export interface EvidenceReference {
   id: string;
   kind: "text" | "image";
+  imageKind?: ImageKind;
 }
 
 export interface TransactionDto {
@@ -200,6 +224,7 @@ export interface ProposalDto {
   canConfirm: boolean;
   confirmedTransactionId: string | null;
   evidenceIds: string[];
+  evidence?: EvidenceReference[];
 }
 
 export function listOpenProposals(): Promise<{ items: ProposalDto[] }> {
@@ -290,9 +315,13 @@ export interface DashboardSummary {
   start: string;
   end: string;
   totals: { income: string; expense: string };
+  previousTotals?: { income: string; expense: string; start: string; end: string };
+  daysElapsed?: number;
+  dailyBurn?: string;
   days: { date: string; income: string; expense: string }[];
   categories: Partial<Record<Category, string>>;
   balance: { income: string; expense: string };
+  recentMoments?: TransactionDto[];
 }
 
 export function dashboardSummary(period: "week" | "month"): Promise<DashboardSummary> {
@@ -312,11 +341,22 @@ export interface TraceEntry {
   sql?: string;
   inlinedSql?: string;
   parameters?: string;
+  /** The query the request is about, as opposed to supporting statements. */
+  primary?: boolean;
   data?: Record<string, unknown> | unknown[];
 }
 
 export type ChatResponse = { chatId?: string; debugTrace?: TraceEntry[] } & (
-  | { kind: "qa"; message: string; start: string; end: string; totals: { income: string; expense: string } }
+  | {
+      kind: "qa";
+      message: string;
+      queryMode?: "summary" | "detail";
+      suggestDetails?: boolean;
+      referencedTransactions?: TransactionDto[];
+      start?: string;
+      end?: string;
+      totals?: { income: string; expense: string };
+    }
   | {
       kind: "intake";
       proposals: ProposalDto[];
@@ -379,6 +419,7 @@ export interface StoredMessage {
   createdAt: string;
   debugTrace?: TraceEntry[] | null;
   evidenceId?: string | null;
+  referencedTransactions?: TransactionDto[];
 }
 
 export function getChatMessages(chatId: string): Promise<{ items: StoredMessage[] }> {
@@ -407,6 +448,7 @@ export function deletePin(id: string): Promise<{ ok: boolean }> {
 
 export interface ImageIntakeResponse {
   kind: "image_intake";
+  imageKind?: ImageKind;
   proposal: ProposalDto;
   message: string;
   chatId?: string;

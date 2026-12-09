@@ -1,39 +1,58 @@
 # Where My Buck Go
 
-Ngôn ngữ chung cho việc ghi nhận và xem lại thu chi cá nhân.
+Shared domain language for capturing personal cashflow, confirming ledger changes, and revisiting the memories behind money in and out.
 
-## Language
+## Ledger & Cashflow
 
-**Giao dịch**:
-Một khoản thu hoặc chi đã được xác nhận và ghi nhận vào lịch sử.
+**Entry**:
+A confirmed inflow or outflow recorded in the owner's personal ledger.
+_Avoid_: Unconfirmed transaction, raw message
 
-**Số tiền giao dịch**:
-Giá trị của một khoản thu hoặc chi, kèm đơn vị tiền tệ của khoản đó.
+**Money In**:
+An inflow that increases the owner's net cashflow and ledger balance.
 
-**Thời điểm giao dịch**:
-Ngày và giờ của khoản thu hoặc chi, khác với thời điểm người dùng gửi thông tin về khoản đó.
+**Money Out**:
+An outflow that decreases the owner's net cashflow and ledger balance.
+
+**Net Cashflow**:
+Money In minus Money Out over a selected period.
+
+**Daily Burn**:
+Average Money Out per elapsed day in the active period.
+
+**Occurred Time**:
+The local date and clock time when an entry happened. When the owner omits a date or clock time, it defaults to the moment the message was sent.
 
 **Proposal**:
-Một khoản thu hoặc chi được đề xuất để người dùng xem lại trước khi ghi nhận hay thay đổi giao dịch.
-_Avoid_: Giao dịch chưa xác nhận
+A candidate create, edit, delete, or restore action presented for explicit owner confirmation before changing the ledger.
+_Avoid_: Pending transaction
 
 **Draft**:
-Proposal chưa đủ thông tin hoặc chưa được xác nhận.
+An open proposal that is awaiting missing details or explicit confirmation.
 
-**Phiên bản giao dịch**:
-Trạng thái của một giao dịch sau một lần tạo hoặc thay đổi đã được xác nhận.
+**Entry Version**:
+The sequential state of an entry after each confirmed creation, edit, soft deletion, or restoration.
 
-**Buổi**:
-Khoảng thời gian trong ngày được dùng để mô tả thời điểm của một khoản thu hoặc chi.
-
-**Giờ mặc định**:
-Giờ được gán khi nguồn thông tin không nêu giờ cụ thể, phân biệt với giờ được người dùng cung cấp.
-
-**Evidence**:
-Nguồn thông tin gốc gắn với một draft hoặc giao dịch để người dùng đối chiếu.
+**Soft Delete**:
+Marking an entry inactive so it no longer counts toward cashflow while preserving its history and evidence for audit or restoration.
 
 **Undo**:
-Một thay đổi được xác nhận nhằm khôi phục trạng thái trước đó mà không xoá lịch sử thay đổi.
+A confirmed proposal that restores a previously soft-deleted entry without erasing prior history.
 
-**Xoá giao dịch**:
-Đánh dấu giao dịch không còn hiệu lực nhưng vẫn giữ lịch sử và evidence để đối chiếu hoặc undo.
+**Salary Mode**:
+An owner-controlled privacy toggle that reveals or conceals salary inflows across balances, answers, and activity views.
+
+## Evidence & Flashbacks
+
+**Evidence**:
+The original source note or photo attached to a draft and its confirmed entry.
+
+**Moment**:
+A real-life photo of a place, meal, outing, or people attached to an entry so the owner can revisit the memory behind the money.
+_Avoid_: Generic attachment
+
+**Receipt**:
+A photo or screenshot of a bill, invoice, or payment transfer slip used to verify merchant, amount, and payment time.
+
+**Flashback**:
+Revisiting confirmed entries through their Moment photos across the timeline, calendar, or conversational answers.
